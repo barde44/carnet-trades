@@ -1,0 +1,51 @@
+name: Mettre à jour l'agenda éco
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'   # toutes les 6 heures
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: calendar-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le calendrier Forex Factory
+        run: |
+          set -e
+          curl -sS -A "Mozilla/5.0" --retry 3 --retry-delay 5 --max-time 45 \
+            "https://nfs.faireconomy.media/ff_calendar_thisweek.json" -o ff_raw.json
+          python3 - <<'PY'
+          import json, datetime
+          raw = json.load(open('ff_raw.json'))
+          keep = ('title', 'country', 'date', 'impact', 'forecast', 'previous')
+          events = [{k: e.get(k, '') for k in keep} for e in raw if isinstance(e, dict)]
+          out = {
+              "fetched": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+              "source": "Forex Factory",
+              "events": events,
+          }
+          json.dump(out, open('calendar.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+          print('events:', len(events))
+          PY
+          rm -f ff_raw.json
+
+      - name: Publier si changement
+        run: |
+          git config user.name "carnet-bot"
+          git config user.email "noreply@anthropic.com"
+          git add calendar.json
+          if git diff --cached --quiet; then
+            echo "Aucun changement."
+          else
+            git commit -m "Agenda éco : mise à jour automatique"
+            git push
+          fi

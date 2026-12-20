@@ -126,20 +126,22 @@
   .sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
   .sec-head .group-label{margin-bottom:0;}
   .plan-hint{color:var(--muted);font-size:11.5px;margin:7px 0 0;line-height:1.4;}
-  .plan-doc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
-  .plan-doc .plan-h{font-family:var(--display);font-size:15px;font-weight:700;color:var(--gold);margin:15px 0 6px;}
-  .plan-doc .plan-h:first-child{margin-top:0;}
-  .plan-doc .plan-p{color:var(--text);font-size:14px;line-height:1.6;margin:0 0 9px;white-space:pre-wrap;}
+  .plan-doc{position:relative;background:linear-gradient(180deg,rgba(198,164,92,.05),rgba(255,255,255,0) 120px),var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 20px 18px;overflow:hidden;}
+  .plan-doc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold),rgba(198,164,92,.15));}
+  .plan-doc .plan-h{position:relative;font-family:var(--display);font-size:15.5px;font-weight:700;color:var(--gold);letter-spacing:.01em;margin:20px 0 9px;padding-left:14px;}
+  .plan-doc .plan-h::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:4px;height:16px;border-radius:2px;background:var(--gold);}
+  .plan-doc .plan-h:first-child{margin-top:2px;}
+  .plan-doc .plan-p{color:var(--text);font-size:14px;line-height:1.65;margin:0 0 10px;white-space:pre-wrap;}
   .plan-doc .plan-p:last-child{margin-bottom:0;}
-  .plan-doc .plan-list{margin:0 0 10px;padding:0;list-style:none;}
+  .plan-doc .plan-list{margin:0 0 12px;padding:0;list-style:none;}
   .plan-doc .plan-list:last-child{margin-bottom:0;}
-  .plan-doc .plan-list li{position:relative;padding-left:20px;color:var(--text);font-size:14px;line-height:1.55;margin-bottom:5px;}
-  .plan-doc ul.plan-list li::before{content:'•';position:absolute;left:4px;color:var(--gold);font-weight:700;}
+  .plan-doc .plan-list li{position:relative;padding-left:22px;color:var(--text);font-size:14px;line-height:1.55;margin-bottom:7px;}
+  .plan-doc ul.plan-list li::before{content:'';position:absolute;left:6px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--gold);}
   .plan-doc ol.plan-list{counter-reset:pl;}
   .plan-doc ol.plan-list li{counter-increment:pl;}
-  .plan-doc ol.plan-list li::before{content:counter(pl)'.';position:absolute;left:0;color:var(--gold);font-weight:700;}
+  .plan-doc ol.plan-list li::before{content:counter(pl);position:absolute;left:0;top:0;min-width:17px;height:17px;line-height:17px;text-align:center;font-size:10.5px;color:var(--bg);background:var(--gold);border-radius:50%;font-weight:800;}
   .plan-doc .plan-empty{color:var(--muted);font-size:14px;margin:0;}
-  .plan-doc strong{color:var(--text);font-weight:700;}
+  .plan-doc strong{color:#E4CE9A;font-weight:700;}
   .checks{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
   .check{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--line);cursor:pointer;user-select:none;}
   .check:first-child{border-top:0;}
@@ -232,6 +234,25 @@
   .alert-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;}
   .alert-row .st{font-size:13.5px;color:var(--muted);}
   .alert-row .st b{color:var(--green);}
+  .agenda{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin-bottom:8px;}
+  .imp-filter{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px;}
+  .imp-filter button{flex:1;font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:7px 6px;cursor:pointer;}
+  .imp-filter button.on{background:var(--gold-soft);color:var(--gold);}
+  .cal-list{display:flex;flex-direction:column;}
+  .cal-day{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px;}
+  .cal-day:first-child{margin-top:0;}
+  .cal-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);}
+  .cal-time{flex:none;width:44px;font-size:12.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+  .cur-badge{flex:none;font-size:10.5px;font-weight:800;color:var(--gold);background:var(--gold-soft);border-radius:6px;padding:3px 6px;min-width:38px;text-align:center;}
+  .cal-main{flex:1;min-width:0;}
+  .cal-title{font-size:13.5px;color:var(--text);line-height:1.35;display:flex;align-items:center;gap:7px;}
+  .imp-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted);}
+  .imp-dot.high{background:#D9604A;} .imp-dot.med{background:#D8A24A;} .imp-dot.low{background:rgba(255,255,255,.3);}
+  .cal-meta{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .cal-add{flex:none;width:34px;height:34px;border:1px solid var(--line);background:var(--surface-2);color:var(--gold);border-radius:9px;font-size:17px;cursor:pointer;}
+  .cal-add:hover{border-color:var(--line-strong);}
+  .cal-add.on{color:var(--green);border-color:rgba(74,192,122,.4);cursor:default;}
+  .cal-status{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;}
 
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);max-width:92%;background:var(--surface-2);border:1px solid var(--gold);color:var(--text);
     padding:13px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;text-align:center;}
@@ -429,6 +450,19 @@
     <h2 style="margin-bottom:4px;">Plan &amp; checklist</h2>
     <p class="sub" style="margin-bottom:12px;">Ton plan de trading et le check à faire avant chaque trade.</p>
 
+    <div class="field list-sec">
+      <div class="sec-head"><span class="group-label">Checklist pré-trade</span>
+        <button type="button" class="link-btn manage-toggle" data-kind="plan">✎ Modifier la liste</button></div>
+      <div class="checks" id="checks-plan"></div>
+      <div class="empty-hint" id="hint-plan" hidden>Ajoute tes points à vérifier avec « Modifier la liste » (ex. Y a-t-il un setup ? Suis-je dans la tendance ?).</div>
+      <div class="manage" id="manage-plan" hidden>
+        <div id="manage-list-plan"></div>
+        <div class="add-row"><input type="text" id="add-plan" placeholder="Nouveau point à vérifier…" autocomplete="off" /><button type="button" class="btn btn-ghost add-btn" data-kind="plan">Ajouter</button></div>
+        <button type="button" class="btn btn-gold done-btn" data-kind="plan" style="margin-top:12px;width:100%;justify-content:center;">Terminé</button>
+      </div>
+      <button type="button" id="plan-reset" class="btn btn-ghost" style="margin-top:14px;width:100%;justify-content:center;">Tout décocher</button>
+    </div>
+
     <div class="field" id="plan-edit">
       <label for="plan-text">Mon plan de trading</label>
       <textarea id="plan-text" placeholder="Mes paires, mes horaires, mon setup, ma gestion du risque, mes règles d'or…"></textarea>
@@ -444,19 +478,6 @@
         <button type="button" id="plan-edit-btn" class="link-btn">✎ Modifier</button></div>
       <div class="plan-doc" id="plan-doc"></div>
     </div>
-
-    <div class="field list-sec">
-      <div class="sec-head"><span class="group-label">Checklist pré-trade</span>
-        <button type="button" class="link-btn manage-toggle" data-kind="plan">✎ Modifier la liste</button></div>
-      <div class="checks" id="checks-plan"></div>
-      <div class="empty-hint" id="hint-plan" hidden>Ajoute tes points à vérifier avec « Modifier la liste » (ex. Y a-t-il un setup ? Suis-je dans la tendance ?).</div>
-      <div class="manage" id="manage-plan" hidden>
-        <div id="manage-list-plan"></div>
-        <div class="add-row"><input type="text" id="add-plan" placeholder="Nouveau point à vérifier…" autocomplete="off" /><button type="button" class="btn btn-ghost add-btn" data-kind="plan">Ajouter</button></div>
-        <button type="button" class="btn btn-gold done-btn" data-kind="plan" style="margin-top:12px;width:100%;justify-content:center;">Terminé</button>
-      </div>
-      <button type="button" id="plan-reset" class="btn btn-ghost" style="margin-top:14px;width:100%;justify-content:center;">Tout décocher</button>
-    </div>
   </section>
 
   <!-- ANNONCES -->
@@ -469,6 +490,22 @@
       <button type="button" id="alert-enable" class="btn btn-ghost" style="padding:9px 14px;">Activer les alertes</button>
     </div>
     <div id="ann-week" class="banner" hidden></div>
+
+    <div class="agenda" id="agenda">
+      <div class="sec-head" style="margin-bottom:10px;">
+        <span class="group-label" style="margin-bottom:0;">Agenda éco · Forex Factory</span>
+        <button type="button" id="cal-refresh" class="link-btn">↻ Actualiser</button>
+      </div>
+      <div class="imp-filter" id="imp-filter" role="group" aria-label="Filtre d'impact">
+        <button type="button" data-imp="High" class="on">Fort</button>
+        <button type="button" data-imp="Medium">+ Moyen</button>
+        <button type="button" data-imp="all">Tout</button>
+      </div>
+      <div id="cal-list" class="cal-list"></div>
+      <div id="cal-status" class="cal-status"></div>
+    </div>
+
+    <div class="sec-head" style="margin:24px 0 10px;"><span class="group-label" style="margin-bottom:0;">Mes annonces suivies</span></div>
 
     <button type="button" id="ann-new" class="btn btn-gold btn-block" style="margin-bottom:18px;">＋ Ajouter une annonce</button>
 
@@ -975,6 +1012,56 @@ function checkAnnouncements(){
   if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge();
 }
 
+// ===== AGENDA ÉCO (Forex Factory, mirroré par GitHub Actions) =====
+let calEvents=[], calFetched=null, calFilter='High', calLoaded=false, calLoading=false;
+function impRank(i){ return i==='High'?3 : i==='Medium'?2 : i==='Low'?1 : 0; }
+async function loadCalendar(force){
+  const st=$('cal-status');
+  if((calLoaded && !force) || calLoading){ renderCalendar(); return; }
+  calLoading=true; st.textContent='Chargement…';
+  try{
+    const r=await fetch('calendar.json?ts='+Date.now(),{cache:'no-store'});
+    if(!r.ok) throw 0;
+    const j=await r.json();
+    calEvents=Array.isArray(j)?j:(j.events||[]); calFetched=(j&&j.fetched)||null; calLoaded=true;
+  }catch(e){ st.textContent="Agenda indisponible pour l'instant (réessaie en ligne)."; $('cal-list').innerHTML=''; calLoading=false; return; }
+  calLoading=false; renderCalendar();
+}
+function renderCalendar(){
+  const box=$('cal-list'), st=$('cal-status'); box.innerHTML='';
+  const now=Date.now()-3600000;
+  const min = calFilter==='High'?3 : calFilter==='Medium'?2 : 1;
+  const evs=calEvents.map(e=>({e, ms:Date.parse(e.date)}))
+    .filter(x=>isFinite(x.ms) && x.ms>=now && impRank(x.e.impact)>=min)
+    .sort((a,b)=>a.ms-b.ms).slice(0,40);
+  if(!evs.length){ st.textContent = calLoaded?'Aucune annonce à venir pour ce filtre.':''; return; }
+  let lastDay='';
+  for(const {e,ms} of evs){ const d=new Date(ms); const dayKey=d.toDateString();
+    if(dayKey!==lastDay){ lastDay=dayKey; const h=document.createElement('div'); h.className='cal-day'; h.textContent=cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})); box.appendChild(h); }
+    const row=document.createElement('div'); row.className='cal-row';
+    const tm=document.createElement('div'); tm.className='cal-time'; tm.textContent=fmtTime(ms);
+    const cur=document.createElement('span'); cur.className='cur-badge'; cur.textContent=e.country||'';
+    const main=document.createElement('div'); main.className='cal-main';
+    const ti=document.createElement('div'); ti.className='cal-title';
+    const dot=document.createElement('span'); dot.className='imp-dot '+(e.impact==='High'?'high':e.impact==='Medium'?'med':'low');
+    ti.appendChild(dot); ti.appendChild(document.createTextNode(e.title||'')); main.appendChild(ti);
+    const meta=[]; if(e.forecast) meta.push('Prév. '+e.forecast); if(e.previous) meta.push('Préc. '+e.previous);
+    if(meta.length){ const m=document.createElement('div'); m.className='cal-meta'; m.textContent=meta.join(' · '); main.appendChild(m); }
+    const nm=(e.country?e.country+' · ':'')+(e.title||'Annonce');
+    const add=document.createElement('button'); add.type='button'; add.className='cal-add';
+    const tracked=announcements.some(a=>a&&a.at===ms&&a.name===nm);
+    add.textContent=tracked?'✓':'＋'; add.title=tracked?'Déjà suivi':'Suivre (alerte + calendrier)'; if(tracked) add.classList.add('on');
+    if(!tracked) add.addEventListener('click',()=>{ if(announcements.some(a=>a&&a.at===ms&&a.name===nm)) return;
+      announcements.push({name:nm, at:ms, lead:10, sound:'carillon'}); saveConfig(); toast('Annonce suivie : '+nm);
+      renderCalendar(); if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge(); });
+    row.appendChild(tm); row.appendChild(cur); row.appendChild(main); row.appendChild(add); box.appendChild(row);
+  }
+  if(calFetched){ const dt=new Date(calFetched); st.textContent = isFinite(dt.getTime())
+    ? 'Mis à jour le '+dt.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' à '+fmtTime(dt.getTime())+' · Forex Factory'
+    : 'Source : Forex Factory'; }
+  else st.textContent='Source : Forex Factory';
+}
+
 // ===== refresh =====
 function refresh(){
   renderWeeks();
@@ -1015,7 +1102,9 @@ $('alert-enable').addEventListener('click',()=>{ if('Notification' in window) No
 // pair chips
 COMMON_PAIRS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.textContent=p; b.addEventListener('click',()=>{ $('f-pair').value=p; $('f-pair').focus(); }); $('pair-chips').appendChild(b); });
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
-  if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces') renderAnnonces(); }));
+  if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces'){ renderAnnonces(); loadCalendar(); } }));
+$('cal-refresh').addEventListener('click',()=>loadCalendar(true));
+document.querySelectorAll('#imp-filter button').forEach(b=>b.addEventListener('click',()=>{ calFilter=b.dataset.imp; document.querySelectorAll('#imp-filter button').forEach(x=>x.classList.toggle('on',x===b)); renderCalendar(); }));
 document.querySelectorAll('#period button').forEach(b=>b.addEventListener('click',()=>{ period=b.dataset.p; periodOffset=0; document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b)); renderDashboard(); }));
 $('pnav-prev').addEventListener('click',()=>{ periodOffset--; renderDashboard(); });
 $('pnav-next').addEventListener('click',()=>{ if(periodOffset<0){ periodOffset++; renderDashboard(); } });
