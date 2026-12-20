@@ -247,6 +247,13 @@
   .imp-filter{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px;}
   .imp-filter button{flex:1;font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:7px 6px;cursor:pointer;}
   .imp-filter button.on{background:var(--gold-soft);color:var(--gold);}
+  .cur-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 7px;}
+  .cur-head>span:first-child{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;}
+  .cur-links{font-size:12px;color:var(--muted);}
+  .cur-links .link-btn{font-size:12px;}
+  .cur-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+  .cur-chip{font-family:var(--body);font-size:12.5px;font-weight:700;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;transition:background .12s,color .12s,border-color .12s;}
+  .cur-chip.on{background:var(--gold-soft);color:var(--gold);border-color:transparent;}
   .cal-list{display:flex;flex-direction:column;}
   .cal-day{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px;}
   .cal-day:first-child{margin-top:0;}
@@ -525,6 +532,11 @@
         <button type="button" data-imp="Medium">+ Moyen</button>
         <button type="button" data-imp="all">Tout</button>
       </div>
+      <div class="cur-head">
+        <span>Devises</span>
+        <span class="cur-links"><button type="button" id="cur-all" class="link-btn">toutes</button> · <button type="button" id="cur-none" class="link-btn">aucune</button></span>
+      </div>
+      <div id="cur-filter" class="cur-filter" role="group" aria-label="Filtre de devise"></div>
       <div id="cal-list" class="cal-list"></div>
       <div id="cal-status" class="cal-status"></div>
     </div>
@@ -1091,7 +1103,11 @@ function checkAnnouncements(){
 }
 
 // ===== AGENDA ÉCO (Forex Factory, mirroré par GitHub Actions) =====
-let calEvents=[], calFetched=null, calFilter='High', calLoaded=false, calLoading=false;
+let calEvents=[], calFetched=null, calLoaded=false, calLoading=false;
+const CURRENCIES=['USD','EUR','GBP','JPY','AUD','CAD','CHF','NZD','CNY'];
+let calFilter=(function(){ try{ return localStorage.getItem('carnet.cal.imp')||'High'; }catch(e){ return 'High'; } })();
+let calCurr=(function(){ try{ const s=JSON.parse(localStorage.getItem('carnet.cal.curr')||'null'); return new Set(Array.isArray(s)?s:CURRENCIES); }catch(e){ return new Set(CURRENCIES); } })();
+function saveCalPrefs(){ try{ localStorage.setItem('carnet.cal.imp',calFilter); localStorage.setItem('carnet.cal.curr',JSON.stringify([...calCurr])); }catch(e){} }
 function impRank(i){ return i==='High'?3 : i==='Medium'?2 : i==='Low'?1 : 0; }
 async function loadCalendar(force){
   const st=$('cal-status');
@@ -1110,9 +1126,9 @@ function renderCalendar(){
   const now=Date.now()-3600000;
   const min = calFilter==='High'?3 : calFilter==='Medium'?2 : 1;
   const evs=calEvents.map(e=>({e, ms:Date.parse(e.date)}))
-    .filter(x=>isFinite(x.ms) && x.ms>=now && impRank(x.e.impact)>=min)
+    .filter(x=>isFinite(x.ms) && x.ms>=now && impRank(x.e.impact)>=min && (!x.e.country || calCurr.has(x.e.country)))
     .sort((a,b)=>a.ms-b.ms).slice(0,40);
-  if(!evs.length){ st.textContent = calLoaded?'Aucune annonce à venir pour ce filtre.':''; return; }
+  if(!evs.length){ st.textContent = !calLoaded?'' : (calCurr.size?'Aucune annonce à venir pour ce filtre.':'Sélectionne au moins une devise ci-dessus.'); return; }
   let lastDay='';
   for(const {e,ms} of evs){ const d=new Date(ms); const dayKey=d.toDateString();
     if(dayKey!==lastDay){ lastDay=dayKey; const h=document.createElement('div'); h.className='cal-day'; h.textContent=cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})); box.appendChild(h); }
@@ -1211,7 +1227,17 @@ $('cap-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDef
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
   if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces'){ renderAnnonces(); loadCalendar(); } }));
 $('cal-refresh').addEventListener('click',()=>loadCalendar(true));
-document.querySelectorAll('#imp-filter button').forEach(b=>b.addEventListener('click',()=>{ calFilter=b.dataset.imp; document.querySelectorAll('#imp-filter button').forEach(x=>x.classList.toggle('on',x===b)); renderCalendar(); }));
+document.querySelectorAll('#imp-filter button').forEach(b=>b.addEventListener('click',()=>{ calFilter=b.dataset.imp; document.querySelectorAll('#imp-filter button').forEach(x=>x.classList.toggle('on',x===b)); saveCalPrefs(); renderCalendar(); }));
+function setupCurFilter(){
+  document.querySelectorAll('#imp-filter button').forEach(b=>b.classList.toggle('on',b.dataset.imp===calFilter));
+  const box=$('cur-filter'); if(!box) return; box.innerHTML='';
+  CURRENCIES.forEach(c=>{ const b=document.createElement('button'); b.type='button'; b.className='cur-chip'+(calCurr.has(c)?' on':''); b.textContent=c; b.setAttribute('aria-pressed',calCurr.has(c)?'true':'false');
+    b.addEventListener('click',()=>{ if(calCurr.has(c)) calCurr.delete(c); else calCurr.add(c); b.classList.toggle('on',calCurr.has(c)); b.setAttribute('aria-pressed',calCurr.has(c)?'true':'false'); saveCalPrefs(); renderCalendar(); });
+    box.appendChild(b); });
+}
+$('cur-all').addEventListener('click',()=>{ calCurr=new Set(CURRENCIES); saveCalPrefs(); setupCurFilter(); renderCalendar(); });
+$('cur-none').addEventListener('click',()=>{ calCurr=new Set(); saveCalPrefs(); setupCurFilter(); renderCalendar(); });
+setupCurFilter();
 document.querySelectorAll('#period button').forEach(b=>b.addEventListener('click',()=>{ period=b.dataset.p; periodOffset=0; document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b)); renderDashboard(); }));
 $('pnav-prev').addEventListener('click',()=>{ periodOffset--; renderDashboard(); });
 $('pnav-next').addEventListener('click',()=>{ if(periodOffset<0){ periodOffset++; renderDashboard(); } });
