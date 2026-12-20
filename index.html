@@ -180,6 +180,13 @@
   .period button{flex:1;font-family:var(--body);font-size:13px;font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:8px 6px;cursor:pointer;}
   .period button.on{background:var(--gold-soft);color:var(--gold);}
   .period button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
+  .pnav{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;margin:-8px 0 20px;}
+  .pnav[hidden]{display:none;}
+  .pnav-btn{flex:none;width:40px;height:38px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:10px;font-size:20px;line-height:1;cursor:pointer;}
+  .pnav-btn:hover{border-color:var(--line-strong);}
+  .pnav-btn:disabled{opacity:.35;cursor:default;}
+  .pnav-btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
+  #pnav-label{flex:1;text-align:center;font-family:var(--display);font-size:16px;font-weight:600;color:var(--text);}
   .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
   .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;}
   .kpi .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
@@ -369,6 +376,11 @@
       <button type="button" data-p="year">Année</button>
       <button type="button" data-p="all" class="on">Tout</button>
     </div>
+    <div class="pnav" id="pnav" hidden>
+      <button type="button" id="pnav-prev" class="pnav-btn" aria-label="Période précédente">‹</button>
+      <div id="pnav-label"></div>
+      <button type="button" id="pnav-next" class="pnav-btn" aria-label="Période suivante">›</button>
+    </div>
     <div id="dash-empty" class="empty" hidden>
       <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-4 4"/></svg>
       <h2>Rien à analyser</h2>
@@ -534,7 +546,7 @@ const cap=(s)=> s? s.charAt(0).toUpperCase()+s.slice(1) : s;
 
 // state
 let db=null, assets=null, tradesCol=null, cfgDoc=null, uid=null;
-let trades=[], detailId=null, editId=null, closedOn=null, period='all', openWeekKey=null;
+let trades=[], detailId=null, editId=null, closedOn=null, period='all', periodOffset=0, openWeekKey=null;
 const pend={analysis:null,exit:null}, keep={analysis:null,exit:null};
 const lists={disc:[...DEFAULT_DISC], conf:[], plan:[]};
 const checked={disc:new Set(), conf:new Set(), plan:new Set()};
@@ -729,8 +741,16 @@ async function del(){ if(!detailId||!tradesCol) return; const b=$('btn-delete');
   try{ await tradesCol.doc(detailId).delete(); detailId=null; showView('carnet'); }catch(e){ b.disabled=false; b.textContent='Supprimer'; return; } b.disabled=false; }
 
 // ===== TABLEAU DE BORD =====
-function periodTrades(){ let s=0; if(period==='week') s=startOfWeek(); else if(period==='month') s=startOfMonth(); else if(period==='year') s=startOfYear();
-  return trades.filter(t=>t.createdAt>=s); }
+function periodRange(){
+  const now=new Date();
+  if(period==='week'){ const anchor=mondayOf(Date.now())+periodOffset*7*864e5; const yr=new Date(anchor).getFullYear();
+    const wl=weekLabel(anchor); return {start:anchor, end:anchor+7*864e5, label:wl.title+(yr!==now.getFullYear()?' '+yr:'')}; }
+  if(period==='month'){ const d=new Date(now.getFullYear(),now.getMonth()+periodOffset,1), e=new Date(now.getFullYear(),now.getMonth()+periodOffset+1,1);
+    return {start:d.getTime(), end:e.getTime(), label:cap(d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}))}; }
+  if(period==='year'){ const y=now.getFullYear()+periodOffset; return {start:new Date(y,0,1).getTime(), end:new Date(y+1,0,1).getTime(), label:String(y)}; }
+  return {start:0, end:Infinity, label:''};
+}
+function periodTrades(){ const r=periodRange(); return trades.filter(t=>t.createdAt>=r.start && t.createdAt<r.end); }
 function fmtRShort(v){ const a=Math.abs(v); const s=Number.isInteger(a)?String(a):a.toFixed(1); return (v>0?'+':v<0?'−':'')+s; }
 function smoothPath(pts){ let d='M '+pts[0].x.toFixed(1)+' '+pts[0].y.toFixed(1);
   for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
@@ -767,7 +787,10 @@ function curveSVG(points, el){
     +dots+labels+'</svg>';
 }
 function renderDashboard(){
-  const sub=period==='week'?'cette semaine':period==='month'?'ce mois':period==='year'?'cette année':'';
+  const range=periodRange(), pnav=$('pnav');
+  if(period==='all'){ pnav.hidden=true; }
+  else { pnav.hidden=false; $('pnav-label').textContent=range.label; $('pnav-next').disabled=(periodOffset>=0); }
+  const sub=period==='week'?'cette semaine-là':period==='month'?'ce mois-là':period==='year'?'cette année-là':'';
   const subset=periodTrades();
   const closed=subset.filter(t=>t.closedOn==='tp'||t.closedOn==='sl').sort((a,b)=>a.createdAt-b.createdAt);
   const tp=closed.filter(t=>t.closedOn==='tp'), sl=closed.filter(t=>t.closedOn==='sl');
@@ -896,7 +919,9 @@ $('alert-enable').addEventListener('click',()=>{ if('Notification' in window) No
 COMMON_PAIRS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.textContent=p; b.addEventListener('click',()=>{ $('f-pair').value=p; $('f-pair').focus(); }); $('pair-chips').appendChild(b); });
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
   if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces') renderAnnonces(); }));
-document.querySelectorAll('#period button').forEach(b=>b.addEventListener('click',()=>{ period=b.dataset.p; document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b)); renderDashboard(); }));
+document.querySelectorAll('#period button').forEach(b=>b.addEventListener('click',()=>{ period=b.dataset.p; periodOffset=0; document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b)); renderDashboard(); }));
+$('pnav-prev').addEventListener('click',()=>{ periodOffset--; renderDashboard(); });
+$('pnav-next').addEventListener('click',()=>{ if(periodOffset<0){ periodOffset++; renderDashboard(); } });
 let rzT=null; addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(currentView==='dashboard') renderDashboard(); },200); });
 
 // ===== init =====
