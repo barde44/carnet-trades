@@ -109,10 +109,19 @@
   textarea{min-height:120px;resize:vertical;line-height:1.55;}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
   .grid2 .field{margin-top:0;}
-  .pair-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
-  .pair-chips button{font-family:var(--body);font-size:13px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;}
-  .pair-chips button:hover{border-color:var(--gold);color:var(--text);}
-  .pair-chips button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
+  .pair-field{position:relative;}
+  .pair-ac{position:absolute;left:0;right:0;top:100%;margin-top:6px;z-index:40;background:var(--surface-2);border:1px solid var(--line-strong);border-radius:12px;padding:5px;max-height:260px;overflow:auto;box-shadow:0 12px 34px rgba(0,0,0,.55);}
+  .pair-ac[hidden]{display:none;}
+  .pair-opt{display:block;width:100%;text-align:left;font-family:var(--body);font-size:14px;font-weight:600;color:var(--text);background:none;border:0;border-radius:8px;padding:11px 12px;cursor:pointer;}
+  .pair-opt:hover,.pair-opt.on{background:var(--gold-soft);color:var(--gold);}
+  .opt{font-weight:600;font-size:10.5px;color:var(--muted);text-transform:none;letter-spacing:0;}
+  .cap-card{background:linear-gradient(180deg,rgba(198,164,92,.08),rgba(255,255,255,0)),var(--surface);border:1px solid rgba(198,164,92,.3);border-radius:14px;padding:16px 18px;margin-bottom:16px;}
+  .cap-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+  .cap-k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .cap-bal{font-family:var(--display);font-size:30px;font-weight:700;color:var(--text);line-height:1.1;margin-top:3px;}
+  .cap-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:13px;color:var(--muted);}
+  .cap-delta.pos{color:var(--green);} .cap-delta.neg{color:var(--red);}
+  .cap-editor label{display:block;font-size:13px;font-weight:600;color:var(--muted);}
 
   .drop{display:block;border:1px dashed var(--line-strong);border-radius:12px;padding:16px;text-align:center;color:var(--muted);
     cursor:pointer;background:var(--surface);font-size:14px;transition:border-color .15s;}
@@ -301,16 +310,10 @@
     <button id="back-form" class="iconbtn" type="button">‹ Retour</button>
     <h2 id="form-title" style="margin-top:10px;">Nouveau trade</h2>
 
-    <div class="field">
+    <div class="field pair-field">
       <label for="f-pair">Paire</label>
-      <input type="text" id="f-pair" list="pairs" placeholder="Ex. XAUUSD, EURUSD, BTCUSD…" autocomplete="off" />
-      <datalist id="pairs">
-        <option value="XAUUSD"></option><option value="EURUSD"></option><option value="GBPUSD"></option>
-        <option value="USDJPY"></option><option value="GBPJPY"></option><option value="AUDUSD"></option>
-        <option value="USDCAD"></option><option value="NAS100"></option><option value="US30"></option>
-        <option value="SPX500"></option><option value="BTCUSD"></option><option value="ETHUSD"></option>
-      </datalist>
-      <div class="pair-chips" id="pair-chips"></div>
+      <input type="text" id="f-pair" placeholder="Tape pour chercher : XAU, EUR, BTC…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pair-ac" />
+      <div class="pair-ac" id="pair-ac" role="listbox" hidden></div>
     </div>
 
     <div class="field">
@@ -324,8 +327,10 @@
     </div>
 
     <div class="field">
-      <label for="f-rr">RR anticipé</label>
-      <input type="text" id="f-rr" inputmode="decimal" placeholder="Ex. 1:2, 3R, 2.5…" />
+      <div class="grid2">
+        <div class="field"><label for="f-rr">RR anticipé</label><input type="text" id="f-rr" inputmode="decimal" placeholder="Ex. 1:2, 3R, 2.5…" /></div>
+        <div class="field"><label for="f-risk">Risque ($) <span class="opt">optionnel</span></label><input type="text" id="f-risk" inputmode="decimal" placeholder="Ex. 10" /></div>
+      </div>
     </div>
 
     <div class="field">
@@ -409,6 +414,25 @@
 
   <!-- TABLEAU DE BORD -->
   <section id="view-dashboard" class="view" hidden>
+    <div class="cap-card" id="cap-card" hidden>
+      <div class="cap-top">
+        <div><div class="cap-k">Solde actuel</div><div class="cap-bal" id="cap-balance">—</div></div>
+        <button type="button" id="cap-edit" class="link-btn" aria-label="Modifier le capital">✎ Modifier</button>
+      </div>
+      <div class="cap-meta" id="cap-meta"></div>
+    </div>
+    <button type="button" id="cap-add" class="btn btn-ghost btn-block" style="margin-bottom:16px;" hidden>＋ Ajouter mon capital de départ</button>
+    <div class="cap-editor card" id="cap-editor" hidden style="margin-bottom:16px;">
+      <label for="cap-input">Capital de départ ($)</label>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <input type="text" id="cap-input" inputmode="decimal" placeholder="Ex. 100" style="flex:1;" />
+        <button type="button" id="cap-save" class="btn btn-gold" style="flex:none;">OK</button>
+      </div>
+      <div style="display:flex;align-items:center;margin-top:10px;">
+        <button type="button" id="cap-clear" class="link-btn">Retirer le capital</button>
+        <button type="button" id="cap-cancel" class="link-btn" style="margin-left:auto;">Annuler</button>
+      </div>
+    </div>
     <div class="period" id="period" role="group" aria-label="Période">
       <button type="button" data-p="week">Semaine</button>
       <button type="button" data-p="month">Mois</button>
@@ -602,7 +626,18 @@ const DEFAULT_DISC = [
   "J'ai respecté mon plan","J'ai respecté mon analyse","J'ai été patient",
   "J'ai attendu mes confirmations","J'ai vérifié la tendance journalière",
 ];
-const COMMON_PAIRS = ["XAUUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","NAS100","US30","BTCUSD"];
+const PAIRS = [
+  "XAUUSD","XAGUSD","XAUEUR",
+  "EURUSD","EURGBP","EURJPY","EURAUD","EURCHF","EURCAD","EURNZD",
+  "GBPUSD","GBPJPY","GBPAUD","GBPCHF","GBPCAD","GBPNZD",
+  "USDJPY","USDCHF","USDCAD",
+  "AUDUSD","AUDJPY","AUDNZD","AUDCAD","AUDCHF",
+  "NZDUSD","NZDJPY","NZDCAD","NZDCHF",
+  "CADJPY","CADCHF","CHFJPY",
+  "NAS100","US30","SPX500","GER40","UK100","FRA40","JP225","HK50","AUS200","US2000",
+  "BTCUSD","ETHUSD","XRPUSD","SOLUSD","BNBUSD","ADAUSD","DOGEUSD","LTCUSD","AVAXUSD",
+  "USOIL","UKOIL","NATGAS"
+];
 const $ = (id)=>document.getElementById(id);
 const imgSrc = (id)=> (window.__imgSrc ? window.__imgSrc(id) : '/_blob/'+id);
 const views = { carnet:$('view-carnet'), week:$('view-week'), form:$('view-form'), detail:$('view-detail'), dashboard:$('view-dashboard'), checklist:$('view-checklist'), annonces:$('view-annonces') };
@@ -629,6 +664,7 @@ const lists={disc:[...DEFAULT_DISC], conf:[], plan:[]};
 const checked={disc:new Set(), conf:new Set(), plan:new Set()};
 const manageMode={disc:false, conf:false, plan:false};
 let editingLists=false, planText='', announcements=[], morningShown=false;
+let capital=0, capEditing=false;
 const getList=(k)=>lists[k];
 
 // dates & R
@@ -737,7 +773,7 @@ function closeManage(kind){ syncLabels(kind); manageMode[kind]=false; editingLis
 function saveConfig(){ if(!cfgDoc) return; cfgDoc.set({
   disciplines:lists.disc, confirmations:lists.conf,
   plan:planText, planChecklist:lists.plan, planDone:[...checked.plan],
-  announcements:announcements
+  announcements:announcements, capital:capital
 }).catch(()=>{}); }
 
 // ===== FORMULAIRE =====
@@ -747,7 +783,7 @@ function setSeg(id,val){ document.querySelectorAll('#'+id+' button').forEach(b=>
 function resetForm(){
   editId=null; closedOn=null; pend.analysis=pend.exit=null; keep.analysis=keep.exit=null;
   $('form-title').textContent='Nouveau trade';
-  ['f-pair','f-entry','f-exit','f-tp','f-sl','f-rr','f-analysis'].forEach(id=>$(id).value='');
+  ['f-pair','f-entry','f-exit','f-tp','f-sl','f-rr','f-risk','f-analysis'].forEach(id=>$(id).value='');
   checked.disc.clear(); checked.conf.clear(); setSeg('seg-closed',null);
   setPreview('analysis',null); setPreview('exit',null);
   $('f-analysis-img').value=''; $('f-exit-img').value=''; $('form-error').textContent='';
@@ -756,7 +792,7 @@ function resetForm(){
 function fillForm(t){
   resetForm(); editId=t.id; $('form-title').textContent='Modifier le trade';
   $('f-pair').value=esc(t.pair); $('f-entry').value=esc(t.entry); $('f-exit').value=esc(t.exit);
-  $('f-tp').value=esc(t.tp); $('f-sl').value=esc(t.sl); $('f-rr').value=esc(t.rr); $('f-analysis').value=esc(t.analysis);
+  $('f-tp').value=esc(t.tp); $('f-sl').value=esc(t.sl); $('f-rr').value=esc(t.rr); $('f-risk').value=(t.riskUsd!=null?esc(t.riskUsd):''); $('f-analysis').value=esc(t.analysis);
   (t.disciplines||[]).forEach(d=>{ if(d.done) checked.disc.add(d.label); });
   (t.confirmations||[]).forEach(c=>{ if(c.done) checked.conf.add(c.label); });
   closedOn=(t.closedOn==='tp'||t.closedOn==='sl')?t.closedOn:null; setSeg('seg-closed',closedOn);
@@ -778,6 +814,7 @@ async function save(){
     const data={
       pair, entry:$('f-entry').value.trim(), exit:$('f-exit').value.trim(),
       tp:$('f-tp').value.trim(), sl:$('f-sl').value.trim(), rr:$('f-rr').value.trim(),
+      riskUsd:(function(){ const v=parseFloat($('f-risk').value.replace(',','.')); return (isFinite(v)&&v>0)?v:null; })(),
       analysis:$('f-analysis').value.trim(),
       confirmations: lists.conf.map(l=>({label:l,done:checked.conf.has(l)})),
       disciplines: lists.disc.map(l=>({label:l,done:checked.disc.has(l)})),
@@ -804,6 +841,7 @@ function openDetail(id){
   const chips=$('d-chips'); chips.innerHTML='';
   if(t.closedOn==='tp') chips.appendChild(chip('tp','Clôturé sur TP')); else if(t.closedOn==='sl') chips.appendChild(chip('sl','Clôturé sur SL')); else chips.appendChild(chip('wait','En attente'));
   const r=tradeR(t); if(r!=null){ const p=document.createElement('span'); p.className='rpill '+(r>0?'pos':r<0?'neg':'flat'); p.textContent=fmtR(r); chips.appendChild(p); }
+  const pu=tradePnlUsd(t); if((t.closedOn==='tp'||t.closedOn==='sl') && parseFloat(t.riskUsd)>0){ const m=document.createElement('span'); m.className='rpill '+(pu>0?'pos':pu<0?'neg':'flat'); m.textContent=(pu>0?'+':pu<0?'−':'')+fmtMoney(Math.abs(pu)); chips.appendChild(m); }
   $('d-entry').textContent=esc(t.entry)||'—'; $('d-exit').textContent=esc(t.exit)||'—';
   $('d-tp').textContent=esc(t.tp)||'—'; $('d-sl').textContent=esc(t.sl)||'—'; $('d-rr').textContent=esc(t.rr)||'—';
   const an=esc(t.analysis).trim(); $('sec-analysis').style.display=an?'':'none'; $('d-analysis').textContent=an;
@@ -863,7 +901,30 @@ function curveSVG(points, el){
     +'<path d="'+smoothPath(pts)+'" fill="none" stroke="'+col+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
     +dots+labels+'</svg>';
 }
+function fmtMoney(v){ const neg=v<0; v=Math.abs(v); const n=Math.round(v*100)/100;
+  const s=n.toLocaleString('fr-FR',{minimumFractionDigits:Number.isInteger(n)?0:2, maximumFractionDigits:2});
+  return (neg?'−':'')+'$'+s; }
+function tradePnlUsd(t){ const r=parseFloat(t&&t.riskUsd); if(!isFinite(r)||r<=0) return 0;
+  if(t.closedOn==='tp') return r*(parseRR(t.rr)||1); if(t.closedOn==='sl') return -r; return 0; }
+function renderCapital(){
+  const card=$('cap-card'), add=$('cap-add'), ed=$('cap-editor');
+  if(capEditing){ card.hidden=true; add.hidden=true; ed.hidden=false; return; }
+  ed.hidden=true;
+  if(!(capital>0)){ card.hidden=true; add.hidden=false; return; }
+  add.hidden=true; card.hidden=false;
+  let pnl=0; for(const t of trades) pnl+=tradePnlUsd(t);
+  const bal=capital+pnl, pct=capital>0?(pnl/capital*100):0, sign=pnl>0?'+':pnl<0?'−':'';
+  $('cap-balance').textContent=fmtMoney(bal);
+  const meta=$('cap-meta'); meta.innerHTML='';
+  const a=document.createElement('span'); a.textContent='Départ '+fmtMoney(capital); meta.appendChild(a);
+  const b=document.createElement('span'); b.className='cap-delta '+(pnl>0?'pos':pnl<0?'neg':'');
+  b.textContent=sign+fmtMoney(Math.abs(pnl))+' ('+sign+Math.abs(pct).toFixed(1)+'%)'; meta.appendChild(b);
+  if(period!=='all'){ let pp=0; for(const t of periodTrades()) pp+=tradePnlUsd(t);
+    const sg=pp>0?'+':pp<0?'−':''; const c=document.createElement('span'); c.className='cap-delta '+(pp>0?'pos':pp<0?'neg':'');
+    c.textContent='Période : '+sg+fmtMoney(Math.abs(pp)); meta.appendChild(c); }
+}
 function renderDashboard(){
+  renderCapital();
   const range=periodRange(), pnav=$('pnav');
   if(period==='all'){ pnav.hidden=true; }
   else { pnav.hidden=false; $('pnav-label').textContent=range.label; $('pnav-next').disabled=(periodOffset>=0); }
@@ -1116,8 +1177,37 @@ $('ann-cancel').addEventListener('click',closeAnnForm);
 $('ann-add').addEventListener('click',addAnn);
 $('ann-test').addEventListener('click',()=>{ audio(); playSound($('ann-sound').value); });
 $('alert-enable').addEventListener('click',()=>{ if('Notification' in window) Notification.requestPermission().then(()=>{ renderAnnonces(); if(Notification.permission==='granted') toast('Alertes activées','OK'); }); });
-// pair chips
-COMMON_PAIRS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.textContent=p; b.addEventListener('click',()=>{ $('f-pair').value=p; $('f-pair').focus(); }); $('pair-chips').appendChild(b); });
+// autocomplétion de la paire (menu déroulant filtrant)
+(function(){
+  const inp=$('f-pair'), box=$('pair-ac'); let items=[], active=-1;
+  function close(){ box.hidden=true; box.innerHTML=''; items=[]; active=-1; inp.setAttribute('aria-expanded','false'); }
+  function pick(v){ inp.value=v; close(); }
+  function hi(){ [...box.children].forEach((c,i)=>c.classList.toggle('on',i===active)); }
+  function render(){ const q=inp.value.trim().toUpperCase();
+    items = PAIRS.filter(p=> !q || p.includes(q)).slice(0,8);
+    if(!items.length){ close(); return; }
+    box.innerHTML=''; active=-1;
+    items.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.className='pair-opt'; b.setAttribute('role','option'); b.textContent=p;
+      b.addEventListener('mousedown',e=>{ e.preventDefault(); pick(p); }); box.appendChild(b); });
+    box.hidden=false; inp.setAttribute('aria-expanded','true');
+  }
+  inp.addEventListener('input',render);
+  inp.addEventListener('focus',render);
+  inp.addEventListener('keydown',e=>{ if(box.hidden) return;
+    if(e.key==='ArrowDown'){ e.preventDefault(); active=Math.min(active+1,items.length-1); hi(); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); active=Math.max(active-1,0); hi(); }
+    else if(e.key==='Enter'){ if(active>=0){ e.preventDefault(); pick(items[active]); } else close(); }
+    else if(e.key==='Escape'){ close(); } });
+  inp.addEventListener('blur',()=>setTimeout(close,130));
+})();
+// capital de départ (optionnel)
+function openCapEditor(){ capEditing=true; $('cap-input').value=capital>0?String(capital):''; renderCapital(); $('cap-input').focus(); }
+$('cap-add').addEventListener('click',openCapEditor);
+$('cap-edit').addEventListener('click',openCapEditor);
+$('cap-cancel').addEventListener('click',()=>{ capEditing=false; renderCapital(); });
+$('cap-save').addEventListener('click',()=>{ const v=parseFloat($('cap-input').value.replace(',','.')); capital=(isFinite(v)&&v>0)?v:0; capEditing=false; saveConfig(); renderDashboard(); });
+$('cap-clear').addEventListener('click',()=>{ capital=0; capEditing=false; saveConfig(); renderDashboard(); });
+$('cap-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('cap-save').click(); } });
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
   if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces'){ renderAnnonces(); loadCalendar(); } }));
 $('cal-refresh').addEventListener('click',()=>loadCalendar(true));
@@ -1141,6 +1231,8 @@ async function init(){
   cfgDoc.onSnapshot(snap=>{
     const data=snap.exists?snap.data():null;
     announcements=Array.isArray(data&&data.announcements)?data.announcements:[];
+    capital=(data&&typeof data.capital==='number'&&data.capital>0)?data.capital:0;
+    if(!views.dashboard.hidden) renderDashboard();
     if(!editingLists){
       lists.disc=Array.isArray(data&&data.disciplines)?data.disciplines:[...DEFAULT_DISC];
       lists.conf=Array.isArray(data&&data.confirmations)?data.confirmations:[];
