@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Carnet de trades</title>
+<meta name="theme-color" content="#0E0F10" />
+<meta name="description" content="Carnet de trading : dossiers par semaine, tableau de bord en R, checklist et annonces économiques." />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Carnet" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png" />
+<meta name="claude:search" content="Un carnet de trading : chaque trade devient un dossier (paire, entrée, sortie, TP, SL, RR anticipé, analyse, captures, confirmations et discipline personnalisables, clôturé sur TP ou SL). Dossiers rangés par semaine. Tableau de bord de performance en R (semaine, mois, année) avec courbe d'évolution, taux de réussite et répartition TP/SL. Onglet Checklist : plan de trading et check-list pré-trade personnels. Onglet Annonces économiques avec rappels avant chaque annonce. Aussi appelé journal de trading." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0E0F10; --surface:#16181A; --surface-2:#1F2225;
+    --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+    --text:#ECEAE3; --muted:#9C9890; --faint:#6E6B64;
+    --gold:#C6A45C; --gold-soft:rgba(198,164,92,.14);
+    --green:#5FB07E; --green-soft:rgba(95,176,126,.12);
+    --red:#D9604A; --red-soft:rgba(217,96,74,.12);
+    --display:'Spectral',Georgia,serif;
+    --body:'Archivo',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    --r:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+  #app{max-width:600px;margin:0 auto;padding:18px 16px 56px;}
+  h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:.2px;margin:0;text-wrap:balance;color:var(--text);}
+  h1{font-size:26px;} h2{font-size:22px;}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0 0;}
+  .view[hidden]{display:none;}
+
+  .btn{font-family:var(--body);font-size:15px;font-weight:600;border:1px solid var(--line-strong);
+    background:var(--surface-2);color:var(--text);border-radius:999px;padding:11px 18px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;transition:transform .05s ease,background .15s ease,border-color .15s ease;}
+  .btn:active{transform:scale(.98);}
+  .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .btn-gold{background:var(--gold);border-color:var(--gold);color:#141414;}
+  .btn-gold:hover{background:#d2b26b;}
+  .btn-ghost{background:transparent;border-color:var(--line);color:var(--muted);}
+  .btn-danger{background:transparent;border-color:rgba(217,96,74,.5);color:var(--red);}
+  .btn-block{width:100%;justify-content:center;padding:15px;font-size:16px;}
+  .iconbtn{background:transparent;border:0;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:6px;
+    font-family:var(--body);font-size:15px;padding:6px 2px;}
+  .iconbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:8px;}
+  .link-btn{background:none;border:0;color:var(--gold);font-weight:600;font-size:13px;cursor:pointer;padding:4px 2px;font-family:var(--body);}
+  .link-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px;}
+
+  #topbar[hidden]{display:none;}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px;}
+  .nav{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin-bottom:22px;}
+  .nav button{flex:1 1 0;font-family:var(--body);font-size:13px;font-weight:600;color:var(--muted);background:none;border:0;
+    border-radius:999px;padding:9px 6px;cursor:pointer;white-space:nowrap;position:relative;}
+  .nav button.on{background:var(--gold-soft);color:var(--gold);}
+  .nav button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
+  .badge{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-left:4px;vertical-align:middle;}
+  .badge[hidden]{display:none;}
+
+  .list{display:flex;flex-direction:column;gap:9px;}
+
+  .week{display:flex;align-items:center;gap:13px;width:100%;text-align:left;cursor:pointer;color:var(--text);
+    background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:var(--r);padding:13px 14px;transition:border-color .15s,background .15s;}
+  .week:hover{background:#191b1e;border-color:var(--line-strong);}
+  .week:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .week .wk-body{flex:1;min-width:0;}
+  .week .wk-title{font-family:var(--display);font-size:17px;font-weight:600;color:var(--text);}
+  .week .wk-meta{color:var(--muted);font-size:12.5px;margin-top:3px;display:flex;gap:9px;flex-wrap:wrap;align-items:center;}
+  .rpill{font-family:var(--body);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:999px;white-space:nowrap;}
+  .rpill.pos{color:var(--green);background:var(--green-soft);} .rpill.neg{color:var(--red);background:var(--red-soft);} .rpill.flat{color:var(--muted);background:var(--surface-2);}
+  .week .chev{color:var(--faint);flex:none;}
+
+  .trow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;color:var(--text);
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 13px;transition:background .15s,border-color .15s;}
+  .trow:hover{background:#191b1e;border-color:var(--line-strong);}
+  .trow:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .trow .day{flex:none;width:58px;color:var(--muted);font-size:12.5px;line-height:1.25;}
+  .trow .day b{display:block;color:var(--text);font-family:var(--display);font-size:16px;font-weight:600;}
+  .trow .pairname{flex:1;color:var(--text);font-family:var(--display);font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .trow .chev{color:var(--faint);flex:none;}
+
+  .chip{font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .chip.tp{color:var(--green);border-color:rgba(95,176,126,.5);background:var(--green-soft);}
+  .chip.sl{color:var(--red);border-color:rgba(217,96,74,.5);background:var(--red-soft);}
+  .chip.wait{color:var(--muted);}
+
+  .empty{text-align:center;padding:52px 16px;color:var(--muted);}
+  .empty svg{color:var(--faint);margin-bottom:14px;}
+  .empty h2{color:var(--text);margin-bottom:6px;}
+
+  .field{margin-top:18px;}
+  .field > label,.group-label{display:block;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px;}
+  input[type=text],input[type=date],input[type=time],textarea,select{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--text);
+    font-family:var(--body);font-size:16px;padding:12px 13px;}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold);}
+  textarea{min-height:120px;resize:vertical;line-height:1.55;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .grid2 .field{margin-top:0;}
+  .pair-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .pair-chips button{font-family:var(--body);font-size:13px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 13px;cursor:pointer;}
+  .pair-chips button:hover{border-color:var(--gold);color:var(--text);}
+  .pair-chips button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
+
+  .drop{display:block;border:1px dashed var(--line-strong);border-radius:12px;padding:16px;text-align:center;color:var(--muted);
+    cursor:pointer;background:var(--surface);font-size:14px;transition:border-color .15s;}
+  .drop:hover{border-color:var(--gold);}
+  .drop input{display:none;}
+  .preview{margin-top:10px;position:relative;display:none;}
+  .preview.show{display:block;}
+  .preview img{width:100%;border-radius:12px;border:1px solid var(--line);display:block;}
+  .preview .rm{position:absolute;top:8px;right:8px;background:rgba(10,10,10,.75);color:#fff;border:0;border-radius:999px;width:30px;height:30px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+  .sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;}
+  .sec-head .group-label{margin-bottom:0;}
+  .checks{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+  .check{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--line);cursor:pointer;user-select:none;}
+  .check:first-child{border-top:0;}
+  .check input{position:absolute;opacity:0;width:0;height:0;}
+  .box{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:#141414;transition:.12s;}
+  .check input:checked + .box{background:var(--gold);border-color:var(--gold);}
+  .box svg{opacity:0;} .check input:checked + .box svg{opacity:1;}
+  .check input:focus-visible + .box{outline:2px solid var(--gold);outline-offset:2px;}
+  .check .lbl{font-size:15px;color:var(--text);}
+  .empty-hint{color:var(--muted);font-size:14px;padding:12px 2px;}
+
+  .manage{margin-top:4px;}
+  .m-item{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+  .m-item .m-input{flex:1;padding:10px 12px;font-size:15px;}
+  .m-ic{flex:none;width:36px;height:40px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:10px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;}
+  .m-ic:hover{border-color:var(--line-strong);color:var(--text);}
+  .m-ic.del:hover{color:var(--red);border-color:rgba(217,96,74,.5);}
+  .m-ic:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
+  .add-row{display:flex;gap:8px;margin-top:6px;}
+  .add-row input{flex:1;}
+
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .seg button{font-family:var(--body);font-size:14.5px;font-weight:600;padding:13px;border-radius:12px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--muted);transition:.15s;}
+  .seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .seg button.on[data-v="tp"]{color:var(--green);border-color:var(--green);background:var(--green-soft);}
+  .seg button.on[data-v="sl"]{color:var(--red);border-color:var(--red);background:var(--red-soft);}
+
+  .form-error{color:var(--red);font-size:14px;margin-top:14px;min-height:1px;}
+  .save-wrap{margin-top:26px;}
+
+  .detail-head{margin:6px 0 14px;}
+  .detail-head h2{font-size:26px;}
+  .detail-head .date{color:var(--muted);font-size:13px;margin-top:3px;}
+  .detail-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 13px;}
+  .tile.full{grid-column:1 / -1;}
+  .tile .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .tile .v{font-family:var(--display);font-size:20px;margin-top:3px;font-variant-numeric:tabular-nums;color:var(--text);}
+  .tile.sl .v{color:var(--red);} .tile.tp .v{color:var(--green);}
+  .section{margin-top:26px;}
+  .section > h3{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-family:var(--body);font-weight:700;margin-bottom:10px;}
+  .analysis-text{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;white-space:pre-wrap;min-height:10px;color:var(--text);}
+  .shot{width:100%;border-radius:12px;border:1px solid var(--line);display:block;}
+  .shot-empty{color:var(--faint);font-size:14px;padding:22px;text-align:center;border:1px dashed var(--line);border-radius:12px;}
+  .d-checks{display:flex;flex-direction:column;gap:9px;}
+  .d-check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--text);}
+  .d-check .mk{flex:none;width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;}
+  .d-check.yes .mk{background:var(--gold-soft);color:var(--gold);}
+  .d-check.no{color:var(--faint);} .d-check.no .mk{border:1.5px solid var(--line);color:var(--faint);}
+  .detail-actions{display:flex;gap:10px;margin-top:30px;}
+  .detail-actions .btn{flex:1;justify-content:center;}
+
+  .period{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin-bottom:20px;}
+  .period button{flex:1;font-family:var(--body);font-size:13px;font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:8px 6px;cursor:pointer;}
+  .period button.on{background:var(--gold-soft);color:var(--gold);}
+  .period button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;}
+  .kpi .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .kpi .v{font-family:var(--display);font-size:26px;margin-top:4px;font-variant-numeric:tabular-nums;color:var(--text);}
+  .kpi .v.pos{color:var(--green);} .kpi .v.neg{color:var(--red);}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px;}
+  .card h3{font-family:var(--body);font-weight:700;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;}
+  #curve svg{display:block;}
+  .curve-foot{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:8px;}
+  .ratiobar{height:12px;border-radius:999px;overflow:hidden;display:flex;background:var(--surface-2);border:1px solid var(--line);}
+  .ratiobar .tp{background:var(--green);} .ratiobar .sl{background:var(--red);}
+  .ratio-foot{display:flex;justify-content:space-between;margin-top:10px;font-size:14px;}
+  .ratio-foot .g{color:var(--green);font-weight:600;} .ratio-foot .r{color:var(--red);font-weight:600;}
+
+  .banner{background:var(--gold-soft);border:1px solid rgba(198,164,92,.4);border-radius:12px;padding:13px 14px;margin-bottom:18px;color:var(--text);font-size:14px;}
+  .banner b{color:var(--gold);}
+  .ann{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 14px;}
+  .ann.past{opacity:.5;}
+  .ann .ann-body{flex:1;min-width:0;}
+  .ann .ann-name{font-family:var(--display);font-size:16px;font-weight:600;color:var(--text);}
+  .ann .ann-when{color:var(--muted);font-size:12.5px;margin-top:2px;}
+  .ann .ann-rel{font-weight:700;font-size:12.5px;color:var(--gold);white-space:nowrap;}
+  .ann .ann-del{flex:none;width:34px;height:34px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:9px;cursor:pointer;font-size:15px;}
+  .ann .ann-del:hover{color:var(--red);border-color:rgba(217,96,74,.5);}
+  .alert-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;}
+  .alert-row .st{font-size:13.5px;color:var(--muted);}
+  .alert-row .st b{color:var(--green);}
+
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);max-width:92%;background:var(--surface-2);border:1px solid var(--gold);color:var(--text);
+    padding:13px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;text-align:center;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .loading{color:var(--muted);text-align:center;padding:50px 0;font-size:14px;}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="topbar">
+    <div class="top">
+      <div><h1>Carnet de trades</h1><p class="sub" id="sub"></p></div>
+      <button id="btn-new" class="btn btn-gold" type="button">＋ Nouveau</button>
+    </div>
+    <div class="nav" id="nav" role="group" aria-label="Navigation">
+      <button type="button" data-v="checklist" class="on">Checklist</button>
+      <button type="button" data-v="carnet">Carnet</button>
+      <button type="button" data-v="dashboard">Tableau</button>
+      <button type="button" data-v="annonces">Annonces<span class="badge" id="ann-badge" hidden></span></button>
+    </div>
+  </div>
+
+  <!-- CARNET -->
+  <section id="view-carnet" class="view">
+    <div id="loading" class="loading">Connexion à ton carnet…</div>
+    <div id="weeks" class="list"></div>
+    <div id="empty" class="empty" hidden>
+      <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <h2>Aucun trade pour l'instant</h2>
+      <p>Appuie sur « ＋ Nouveau » pour créer ton premier dossier.</p>
+    </div>
+  </section>
+
+  <!-- SEMAINE -->
+  <section id="view-week" class="view" hidden>
+    <button id="back-week" class="iconbtn" type="button">‹ Toutes les semaines</button>
+    <h2 id="week-title" style="margin:10px 0 4px;"></h2>
+    <p class="sub" id="week-sub" style="margin-bottom:16px;"></p>
+    <div id="week-list" class="list"></div>
+  </section>
+
+  <!-- FORMULAIRE -->
+  <section id="view-form" class="view" hidden>
+    <button id="back-form" class="iconbtn" type="button">‹ Retour</button>
+    <h2 id="form-title" style="margin-top:10px;">Nouveau trade</h2>
+
+    <div class="field">
+      <label for="f-pair">Paire</label>
+      <input type="text" id="f-pair" list="pairs" placeholder="Ex. XAUUSD, EURUSD, BTCUSD…" autocomplete="off" />
+      <datalist id="pairs">
+        <option value="XAUUSD"></option><option value="EURUSD"></option><option value="GBPUSD"></option>
+        <option value="USDJPY"></option><option value="GBPJPY"></option><option value="AUDUSD"></option>
+        <option value="USDCAD"></option><option value="NAS100"></option><option value="US30"></option>
+        <option value="SPX500"></option><option value="BTCUSD"></option><option value="ETHUSD"></option>
+      </datalist>
+      <div class="pair-chips" id="pair-chips"></div>
+    </div>
+
+    <div class="field">
+      <span class="group-label">Prix</span>
+      <div class="grid2">
+        <div class="field"><label for="f-entry">Entrée</label><input type="text" id="f-entry" inputmode="decimal" placeholder="—" /></div>
+        <div class="field"><label for="f-exit">Sortie</label><input type="text" id="f-exit" inputmode="decimal" placeholder="—" /></div>
+        <div class="field"><label for="f-tp">Take Profit</label><input type="text" id="f-tp" inputmode="decimal" placeholder="—" /></div>
+        <div class="field"><label for="f-sl">Stop Loss</label><input type="text" id="f-sl" inputmode="decimal" placeholder="—" /></div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="f-rr">RR anticipé</label>
+      <input type="text" id="f-rr" inputmode="decimal" placeholder="Ex. 1:2, 3R, 2.5…" />
+    </div>
+
+    <div class="field">
+      <label for="f-analysis">Mon analyse</label>
+      <textarea id="f-analysis" placeholder="Le setup, le contexte, pourquoi tu prends ce trade…"></textarea>
+    </div>
+
+    <div class="field">
+      <span class="group-label">Capture de l'analyse</span>
+      <label class="drop" for="f-analysis-img">＋ Ajouter une capture<input type="file" id="f-analysis-img" accept="image/*" /></label>
+      <div class="preview" id="prev-analysis"><button type="button" class="rm" data-t="analysis" aria-label="Retirer">×</button><img alt="Capture de l'analyse" /></div>
+    </div>
+
+    <div class="field">
+      <span class="group-label">Capture de la sortie</span>
+      <label class="drop" for="f-exit-img">＋ Ajouter une capture<input type="file" id="f-exit-img" accept="image/*" /></label>
+      <div class="preview" id="prev-exit"><button type="button" class="rm" data-t="exit" aria-label="Retirer">×</button><img alt="Capture de la sortie" /></div>
+    </div>
+
+    <div class="field list-sec">
+      <div class="sec-head"><span class="group-label">Type de confirmation</span>
+        <button type="button" class="link-btn manage-toggle" data-kind="conf">✎ Modifier la liste</button></div>
+      <div class="checks" id="checks-conf"></div>
+      <div class="empty-hint" id="hint-conf" hidden>Ajoute tes types de confirmation avec « Modifier la liste », tu pourras ensuite les cocher à chaque trade.</div>
+      <div class="manage" id="manage-conf" hidden>
+        <div id="manage-list-conf"></div>
+        <div class="add-row"><input type="text" id="add-conf" placeholder="Nouvelle confirmation…" autocomplete="off" /><button type="button" class="btn btn-ghost add-btn" data-kind="conf">Ajouter</button></div>
+        <button type="button" class="btn btn-gold done-btn" data-kind="conf" style="margin-top:12px;width:100%;justify-content:center;">Terminé</button>
+      </div>
+    </div>
+
+    <div class="field list-sec">
+      <div class="sec-head"><span class="group-label">Discipline</span>
+        <button type="button" class="link-btn manage-toggle" data-kind="disc">✎ Modifier la liste</button></div>
+      <div class="checks" id="checks-disc"></div>
+      <div class="empty-hint" id="hint-disc" hidden>Ajoute tes règles avec « Modifier la liste ».</div>
+      <div class="manage" id="manage-disc" hidden>
+        <div id="manage-list-disc"></div>
+        <div class="add-row"><input type="text" id="add-disc" placeholder="Nouvelle règle…" autocomplete="off" /><button type="button" class="btn btn-ghost add-btn" data-kind="disc">Ajouter</button></div>
+        <button type="button" class="btn btn-gold done-btn" data-kind="disc" style="margin-top:12px;width:100%;justify-content:center;">Terminé</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="group-label">Résultat</span>
+      <div class="seg" id="seg-closed">
+        <button type="button" data-v="tp">Take Profit</button>
+        <button type="button" data-v="sl">Stop Loss</button>
+      </div>
+    </div>
+
+    <p class="form-error" id="form-error"></p>
+    <div class="save-wrap"><button id="btn-save" class="btn btn-gold btn-block" type="button">Enregistrer</button></div>
+  </section>
+
+  <!-- DÉTAIL -->
+  <section id="view-detail" class="view" hidden>
+    <button id="back-detail" class="iconbtn" type="button">‹ Retour</button>
+    <div class="detail-head">
+      <h2 id="d-pair"></h2>
+      <div class="date" id="d-date"></div>
+      <div class="detail-chips" id="d-chips"></div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="k">Entrée</div><div class="v" id="d-entry"></div></div>
+      <div class="tile"><div class="k">Sortie</div><div class="v" id="d-exit"></div></div>
+      <div class="tile tp"><div class="k">Take Profit</div><div class="v" id="d-tp"></div></div>
+      <div class="tile sl"><div class="k">Stop Loss</div><div class="v" id="d-sl"></div></div>
+      <div class="tile full"><div class="k">RR anticipé</div><div class="v" id="d-rr"></div></div>
+    </div>
+    <div class="section" id="sec-analysis"><h3>Analyse</h3><div class="analysis-text" id="d-analysis"></div></div>
+    <div class="section"><h3>Capture de l'analyse</h3><div id="d-analysis-img"></div></div>
+    <div class="section"><h3>Capture de la sortie</h3><div id="d-exit-img"></div></div>
+    <div class="section" id="sec-conf-d"><h3>Confirmations</h3><div class="d-checks" id="d-confs"></div></div>
+    <div class="section"><h3>Discipline</h3><div class="d-checks" id="d-checks"></div></div>
+    <div class="detail-actions">
+      <button id="btn-edit" class="btn btn-ghost" type="button">Modifier</button>
+      <button id="btn-delete" class="btn btn-danger" type="button">Supprimer</button>
+    </div>
+  </section>
+
+  <!-- TABLEAU DE BORD -->
+  <section id="view-dashboard" class="view" hidden>
+    <div class="period" id="period" role="group" aria-label="Période">
+      <button type="button" data-p="week">Semaine</button>
+      <button type="button" data-p="month">Mois</button>
+      <button type="button" data-p="year">Année</button>
+      <button type="button" data-p="all" class="on">Tout</button>
+    </div>
+    <div id="dash-empty" class="empty" hidden>
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-4 4"/></svg>
+      <h2>Rien à analyser</h2>
+      <p id="dash-empty-sub">Clôture des trades sur TP ou SL pour suivre ta performance.</p>
+    </div>
+    <div id="dash-body">
+      <div class="kpis">
+        <div class="kpi"><div class="k">Trades clôturés</div><div class="v" id="k-trades">0</div></div>
+        <div class="kpi"><div class="k">Taux de réussite</div><div class="v" id="k-win">0%</div></div>
+        <div class="kpi"><div class="k">Résultat</div><div class="v" id="k-r">0R</div></div>
+        <div class="kpi"><div class="k">RR moyen</div><div class="v" id="k-rr">—</div></div>
+      </div>
+      <div class="card">
+        <h3>Évolution cumulée (en R)</h3>
+        <div id="curve"></div>
+        <div class="curve-foot"><span id="curve-start">Départ · 0R</span><span id="curve-end"></span></div>
+      </div>
+      <div class="card">
+        <h3>Répartition TP / SL</h3>
+        <div class="ratiobar"><div class="tp" id="bar-tp" style="width:0"></div><div class="sl" id="bar-sl" style="width:0"></div></div>
+        <div class="ratio-foot"><span class="g" id="foot-tp">0 TP</span><span class="r" id="foot-sl">0 SL</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section id="view-checklist" class="view" hidden>
+    <h2 style="margin-bottom:4px;">Plan &amp; checklist</h2>
+    <p class="sub" style="margin-bottom:12px;">Ton plan de trading et le check à faire avant chaque trade.</p>
+
+    <div class="field">
+      <label for="plan-text">Mon plan de trading</label>
+      <textarea id="plan-text" placeholder="Mes paires, mes horaires, mon setup, ma gestion du risque, mes règles d'or…"></textarea>
+    </div>
+
+    <div class="field list-sec">
+      <div class="sec-head"><span class="group-label">Checklist pré-trade</span>
+        <button type="button" class="link-btn manage-toggle" data-kind="plan">✎ Modifier la liste</button></div>
+      <div class="checks" id="checks-plan"></div>
+      <div class="empty-hint" id="hint-plan" hidden>Ajoute tes points à vérifier avec « Modifier la liste » (ex. Y a-t-il un setup ? Suis-je dans la tendance ?).</div>
+      <div class="manage" id="manage-plan" hidden>
+        <div id="manage-list-plan"></div>
+        <div class="add-row"><input type="text" id="add-plan" placeholder="Nouveau point à vérifier…" autocomplete="off" /><button type="button" class="btn btn-ghost add-btn" data-kind="plan">Ajouter</button></div>
+        <button type="button" class="btn btn-gold done-btn" data-kind="plan" style="margin-top:12px;width:100%;justify-content:center;">Terminé</button>
+      </div>
+      <button type="button" id="plan-reset" class="btn btn-ghost" style="margin-top:14px;width:100%;justify-content:center;">Tout décocher</button>
+    </div>
+  </section>
+
+  <!-- ANNONCES -->
+  <section id="view-annonces" class="view" hidden>
+    <h2 style="margin-bottom:4px;">Annonces économiques</h2>
+    <p class="sub" style="margin-bottom:14px;">Ajoute tes annonces : tu seras prévenu à l'approche, tant que le carnet est ouvert.</p>
+
+    <div class="alert-row">
+      <div class="st" id="alert-status">Alertes : inactives</div>
+      <button type="button" id="alert-enable" class="btn btn-ghost" style="padding:9px 14px;">Activer les alertes</button>
+    </div>
+    <div id="ann-week" class="banner" hidden></div>
+
+    <button type="button" id="ann-new" class="btn btn-gold btn-block" style="margin-bottom:18px;">＋ Ajouter une annonce</button>
+
+    <div class="card" id="ann-form" hidden style="margin-bottom:22px;">
+      <h3>Nouvelle annonce</h3>
+      <div class="field" style="margin-top:0;"><label for="ann-name">Nom</label><input type="text" id="ann-name" placeholder="Ex. NFP, CPI, décision Fed…" autocomplete="off" /></div>
+      <div class="grid2" style="margin-top:14px;">
+        <div class="field"><label for="ann-date">Date</label><input type="date" id="ann-date" /></div>
+        <div class="field"><label for="ann-time">Heure</label><input type="time" id="ann-time" /></div>
+      </div>
+      <div class="field"><label for="ann-lead">Me prévenir avant</label>
+        <select id="ann-lead">
+          <option value="5">5 minutes</option>
+          <option value="10" selected>10 minutes</option>
+          <option value="15">15 minutes</option>
+          <option value="30">30 minutes</option>
+          <option value="60">1 heure</option>
+        </select>
+      </div>
+      <p class="form-error" id="ann-error"></p>
+      <div style="display:flex;gap:10px;margin-top:16px;">
+        <button type="button" id="ann-cancel" class="btn btn-ghost" style="flex:1;justify-content:center;">Annuler</button>
+        <button type="button" id="ann-add" class="btn btn-gold" style="flex:1;justify-content:center;">Ajouter</button>
+      </div>
+    </div>
+
+    <div id="ann-list" class="list"></div>
+    <div id="ann-empty" class="empty" hidden><h2>Aucune annonce</h2><p>Ajoute les annonces importantes de ta semaine.</p></div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<!-- Stockage local autonome (hors claude.ai) : fournit window.claude via localStorage + IndexedDB -->
+<script>
+(function(){
+  if (window.claude && window.claude.use) return; // runtime Claude présent : ne rien faire
+  var LS=window.localStorage;
+  var pfx='carnet::';
+  function rd(p){ try{ return JSON.parse(LS.getItem(pfx+p)||'null'); }catch(e){ return null; } }
+  function wr(p,v){ try{ LS.setItem(pfx+p, JSON.stringify(v)); }catch(e){} }
+  var listeners={};
+  function sub(p,fn){ (listeners[p]=listeners[p]||[]).push(fn); return function(){ listeners[p]=(listeners[p]||[]).filter(function(f){return f!==fn;}); }; }
+  function emit(p){ (listeners[p]||[]).forEach(function(fn){ try{ fn(); }catch(e){} }); }
+  window.addEventListener('storage', function(e){ if(e.key && e.key.indexOf(pfx)===0) emit(e.key.slice(pfx.length)); });
+
+  var uid=LS.getItem(pfx+'uid'); if(!uid){ uid='local-'+Math.random().toString(36).slice(2)+Date.now().toString(36); LS.setItem(pfx+'uid',uid); }
+  function genId(){ return 't'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+
+  // IndexedDB pour les captures
+  var DB='carnet-blobs', ST='blobs';
+  function idb(){ return new Promise(function(res,rej){ var r=indexedDB.open(DB,1); r.onupgradeneeded=function(){ r.result.createObjectStore(ST); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(r.error); }; }); }
+  function putBlob(id,blob){ return idb().then(function(d){ return new Promise(function(res,rej){ var tx=d.transaction(ST,'readwrite'); tx.objectStore(ST).put(blob,id); tx.oncomplete=function(){res();}; tx.onerror=function(){rej(tx.error);}; }); }); }
+  var blobURLs={};
+  idb().then(function(d){ var tx=d.transaction(ST); var req=tx.objectStore(ST).openCursor(); req.onsuccess=function(e){ var c=e.target.result; if(c){ try{ blobURLs[c.key]=URL.createObjectURL(c.value); }catch(_){} c.continue(); } }; }).catch(function(){});
+  window.__imgSrc=function(id){ return blobURLs[id]||''; };
+
+  function docRef(path){ return {
+    set:function(data){ wr(path,data); emit(path); return Promise.resolve(); },
+    update:function(data){ var cur=rd(path)||{}; wr(path,Object.assign({},cur,data)); emit(path); return Promise.resolve(); },
+    delete:function(){ wr(path,null); emit(path); return Promise.resolve(); },
+    get:function(){ var d=rd(path); return Promise.resolve({exists:d!=null,data:function(){return d;}}); },
+    onSnapshot:function(cb,err){ function fire(){ var d=rd(path); try{ cb({exists:d!=null,data:function(){return d;}}); }catch(e){ if(err)err(e); } } var un=sub(path,fire); fire(); return un; }
+  }; }
+  function collection(path){ function map(){ return rd(path)||{}; } return {
+    doc:function(id){ return {
+      set:function(data){ var m=map(); m[id]=data; wr(path,m); emit(path); return Promise.resolve(); },
+      delete:function(){ var m=map(); delete m[id]; wr(path,m); emit(path); return Promise.resolve(); },
+      get:function(){ var m=map(); var d=m[id]; return Promise.resolve({exists:d!=null,data:function(){return d;}}); }
+    }; },
+    add:function(data){ var m=map(); var id=genId(); m[id]=data; wr(path,m); emit(path); return Promise.resolve({id:id}); },
+    orderBy:function(field,dir){ return { onSnapshot:function(cb,err){ function fire(){ try{ var m=map(); var arr=Object.keys(m).map(function(id){ return {id:id,_d:m[id]}; }); arr.sort(function(a,b){ var av=(a._d&&a._d[field])||0, bv=(b._d&&b._d[field])||0; return dir==='desc'?(bv-av):(av-bv); }); cb({docs:arr.map(function(x){ return {id:x.id,data:function(){return x._d;}}; })}); }catch(e){ if(err)err(e); } } var un=sub(path,fire); fire(); return un; } }; }
+  }; }
+  var db={ collection:collection, doc:docRef };
+  var user={ id:function(){ return Promise.resolve(uid); } };
+  var assets={ upload:function(file){ var id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); try{ blobURLs[id]=URL.createObjectURL(file); }catch(_){} return putBlob(id,file).then(function(){ return {id:id,url:'/_blob/'+id}; }); } };
+  window.claude={ use:function(name){ return Promise.resolve(name==='db'?db:name==='user'?user:name==='assets'?assets:null); } };
+})();
+</script>
+
+<script type="module">
+const DEFAULT_DISC = [
+  "J'ai respecté mon plan","J'ai respecté mon analyse","J'ai été patient",
+  "J'ai attendu mes confirmations","J'ai vérifié la tendance journalière",
+];
+const COMMON_PAIRS = ["XAUUSD","EURUSD","GBPUSD","USDJPY","GBPJPY","NAS100","US30","BTCUSD"];
+const $ = (id)=>document.getElementById(id);
+const imgSrc = (id)=> (window.__imgSrc ? window.__imgSrc(id) : '/_blob/'+id);
+const views = { carnet:$('view-carnet'), week:$('view-week'), form:$('view-form'), detail:$('view-detail'), dashboard:$('view-dashboard'), checklist:$('view-checklist'), annonces:$('view-annonces') };
+const TOP_VIEWS = ['carnet','dashboard','checklist','annonces'];
+let currentView='carnet';
+function showView(name){
+  currentView=name;
+  for(const k in views) views[k].hidden=(k!==name);
+  const top=TOP_VIEWS.includes(name);
+  $('topbar').hidden=!top;
+  $('btn-new').style.display=(name==='carnet')?'':'none';
+  if(top) document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===name));
+  window.scrollTo(0,0);
+}
+const esc=(s)=>(s==null?'':String(s));
+const fmtDate=(ms)=>{ try{ return new Date(ms).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}); }catch{ return ''; } };
+const cap=(s)=> s? s.charAt(0).toUpperCase()+s.slice(1) : s;
+
+// state
+let db=null, assets=null, tradesCol=null, cfgDoc=null, uid=null;
+let trades=[], detailId=null, editId=null, closedOn=null, period='all', openWeekKey=null;
+const pend={analysis:null,exit:null}, keep={analysis:null,exit:null};
+const lists={disc:[...DEFAULT_DISC], conf:[], plan:[]};
+const checked={disc:new Set(), conf:new Set(), plan:new Set()};
+const manageMode={disc:false, conf:false, plan:false};
+let editingLists=false, planText='', announcements=[], morningShown=false;
+const getList=(k)=>lists[k];
+
+// dates & R
+function mondayOf(ms){ const d=new Date(ms); d.setHours(0,0,0,0); const g=(d.getDay()+6)%7; d.setDate(d.getDate()-g); return d.getTime(); }
+function startOfWeek(){ return mondayOf(Date.now()); }
+function startOfMonth(){ const d=new Date(); return new Date(d.getFullYear(),d.getMonth(),1).getTime(); }
+function startOfYear(){ const d=new Date(); return new Date(d.getFullYear(),0,1).getTime(); }
+function weekLabel(monday){ const a=new Date(monday), b=new Date(monday+6*864e5);
+  const sameY=a.getFullYear()===new Date().getFullYear();
+  const dayMon=a.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  const dayFri=b.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+(sameY?'':' '+b.getFullYear());
+  return {title:'Semaine du '+dayMon, range:dayMon+' – '+dayFri}; }
+function parseRR(s){ if(!s) return null; s=String(s).trim(); if(s.includes(':')){ const p=s.split(':'); const r=parseFloat(p[p.length-1].replace(',','.')); return isFinite(r)&&r>0?r:null; } const m=s.replace(',','.').match(/\d+(\.\d+)?/); const r=m?parseFloat(m[0]):null; return (r&&r>0)?r:null; }
+function tradeR(t){ if(t.closedOn==='tp') return parseRR(t.rr)||1; if(t.closedOn==='sl') return -1; return null; }
+const fmtR=(r)=> (r>=0?'+':'−')+Math.abs(r).toFixed(1)+'R';
+function chip(cls,txt){ const s=document.createElement('span'); s.className='chip '+cls; s.textContent=txt; return s; }
+
+// ===== CARNET =====
+function groupByWeek(arr){ const m=new Map(); for(const t of arr){ const k=mondayOf(t.createdAt); if(!m.has(k)) m.set(k,[]); m.get(k).push(t); } return [...m.entries()].sort((a,b)=>b[0]-a[0]); }
+function renderWeeks(){
+  const box=$('weeks'), empty=$('empty');
+  box.innerHTML=''; empty.hidden=trades.length>0;
+  $('sub').textContent = trades.length? (trades.length+(trades.length>1?' trades':' trade')) : '';
+  for(const [monday,items] of groupByWeek(trades)){
+    const lbl=weekLabel(monday);
+    let tp=0,sl=0,r=0; for(const t of items){ if(t.closedOn==='tp'){tp++;r+=parseRR(t.rr)||1;} else if(t.closedOn==='sl'){sl++;r-=1;} }
+    const btn=document.createElement('button'); btn.className='week'; btn.type='button';
+    btn.innerHTML='<span class="wk-body"><span class="wk-title"></span><span class="wk-meta"></span></span>'
+      +'<span class="rpill"></span>'
+      +'<span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>';
+    btn.querySelector('.wk-title').textContent=lbl.title;
+    const meta=btn.querySelector('.wk-meta');
+    const c=document.createElement('span'); c.textContent=items.length+(items.length>1?' trades':' trade'); meta.appendChild(c);
+    if(tp||sl){ const s=document.createElement('span'); s.textContent=tp+' TP · '+sl+' SL'; meta.appendChild(s); }
+    const pill=btn.querySelector('.rpill');
+    if(tp||sl){ pill.classList.add(r>0?'pos':r<0?'neg':'flat'); pill.textContent=fmtR(r); } else { pill.remove(); }
+    btn.addEventListener('click',()=>openWeek(monday));
+    box.appendChild(btn);
+  }
+}
+function openWeek(monday){
+  openWeekKey=monday;
+  const items=trades.filter(t=>mondayOf(t.createdAt)===monday).sort((a,b)=>a.createdAt-b.createdAt);
+  if(!items.length){ showView('carnet'); return; }
+  const lbl=weekLabel(monday);
+  $('week-title').textContent=lbl.title; $('week-sub').textContent=lbl.range;
+  const box=$('week-list'); box.innerHTML='';
+  for(const t of items){
+    const d=new Date(t.createdAt);
+    const btn=document.createElement('button'); btn.className='trow'; btn.type='button';
+    btn.innerHTML='<span class="day"></span><span class="pairname"></span>'
+      +'<span class="chev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>';
+    const day=btn.querySelector('.day');
+    const wd=cap(d.toLocaleDateString('fr-FR',{weekday:'short'}).replace('.',''));
+    day.innerHTML='<b></b>'; day.querySelector('b').textContent=d.getDate(); day.appendChild(document.createTextNode(wd));
+    btn.querySelector('.pairname').textContent=esc(t.pair)||'Sans paire';
+    const chev=btn.querySelector('.chev');
+    if(t.closedOn==='tp') btn.insertBefore(chip('tp','TP'),chev);
+    else if(t.closedOn==='sl') btn.insertBefore(chip('sl','SL'),chev);
+    else btn.insertBefore(chip('wait','En attente'),chev);
+    btn.addEventListener('click',()=>openDetail(t.id));
+    box.appendChild(btn);
+  }
+  showView('week');
+}
+
+// ===== listes personnalisables =====
+function renderChecks(kind){
+  const box=$('checks-'+kind), hint=$('hint-'+kind), arr=getList(kind);
+  box.innerHTML=''; const empty=arr.length===0;
+  hint.hidden=!empty||manageMode[kind]; box.style.display=empty?'none':'';
+  for(const label of arr){
+    const lab=document.createElement('label'); lab.className='check';
+    const inp=document.createElement('input'); inp.type='checkbox'; inp.checked=checked[kind].has(label);
+    inp.addEventListener('change',()=>{ inp.checked?checked[kind].add(label):checked[kind].delete(label); if(kind==='plan') saveConfig(); });
+    const bx=document.createElement('span'); bx.className='box';
+    bx.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M20 6 9 17l-5-5"/></svg>';
+    const sp=document.createElement('span'); sp.className='lbl'; sp.textContent=label;
+    lab.appendChild(inp); lab.appendChild(bx); lab.appendChild(sp); box.appendChild(lab);
+  }
+}
+function renderManage(kind){
+  const box=$('manage-list-'+kind), arr=getList(kind); box.innerHTML='';
+  arr.forEach((label,i)=>{
+    const row=document.createElement('div'); row.className='m-item';
+    const up=document.createElement('button'); up.type='button'; up.className='m-ic up'; up.textContent='↑'; up.title='Monter';
+    const dn=document.createElement('button'); dn.type='button'; dn.className='m-ic down'; dn.textContent='↓'; dn.title='Descendre';
+    const inp=document.createElement('input'); inp.type='text'; inp.className='m-input'; inp.value=label;
+    const del=document.createElement('button'); del.type='button'; del.className='m-ic del'; del.textContent='✕'; del.title='Supprimer';
+    up.addEventListener('click',()=>moveItem(kind,i,-1));
+    dn.addEventListener('click',()=>moveItem(kind,i,1));
+    del.addEventListener('click',()=>delItem(kind,i));
+    row.appendChild(up); row.appendChild(dn); row.appendChild(inp); row.appendChild(del); box.appendChild(row);
+  });
+}
+function syncLabels(kind){ const inputs=$('manage-list-'+kind).querySelectorAll('.m-input'); lists[kind]=Array.from(inputs).map(i=>i.value.trim()).filter(Boolean); }
+function addItem(kind){ const input=$('add-'+kind), val=input.value.trim(); syncLabels(kind); if(val){ lists[kind].push(val); input.value=''; } renderManage(kind); saveConfig(); input.focus(); }
+function delItem(kind,i){ syncLabels(kind); lists[kind].splice(i,1); renderManage(kind); saveConfig(); }
+function moveItem(kind,i,d){ syncLabels(kind); const j=i+d; if(j<0||j>=lists[kind].length) return; const a=lists[kind]; [a[i],a[j]]=[a[j],a[i]]; renderManage(kind); saveConfig(); }
+function openManage(kind){ manageMode[kind]=true; editingLists=true; renderManage(kind);
+  $('manage-'+kind).hidden=false; $('checks-'+kind).style.display='none'; $('hint-'+kind).hidden=true;
+  document.querySelector('.manage-toggle[data-kind="'+kind+'"]').hidden=true; }
+function closeManage(kind){ syncLabels(kind); manageMode[kind]=false; editingLists=manageMode.disc||manageMode.conf||manageMode.plan;
+  $('manage-'+kind).hidden=true; document.querySelector('.manage-toggle[data-kind="'+kind+'"]').hidden=false;
+  const set=checked[kind]; for(const v of Array.from(set)) if(!lists[kind].includes(v)) set.delete(v); saveConfig(); renderChecks(kind); }
+function saveConfig(){ if(!cfgDoc) return; cfgDoc.set({
+  disciplines:lists.disc, confirmations:lists.conf,
+  plan:planText, planChecklist:lists.plan, planDone:[...checked.plan],
+  announcements:announcements
+}).catch(()=>{}); }
+
+// ===== FORMULAIRE =====
+function setPreview(which,src){ const box=$(which==='analysis'?'prev-analysis':'prev-exit'),img=box.querySelector('img');
+  if(src){ img.src=src; box.classList.add('show'); } else { img.removeAttribute('src'); box.classList.remove('show'); } }
+function setSeg(id,val){ document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===val)); }
+function resetForm(){
+  editId=null; closedOn=null; pend.analysis=pend.exit=null; keep.analysis=keep.exit=null;
+  $('form-title').textContent='Nouveau trade';
+  ['f-pair','f-entry','f-exit','f-tp','f-sl','f-rr','f-analysis'].forEach(id=>$(id).value='');
+  checked.disc.clear(); checked.conf.clear(); setSeg('seg-closed',null);
+  setPreview('analysis',null); setPreview('exit',null);
+  $('f-analysis-img').value=''; $('f-exit-img').value=''; $('form-error').textContent='';
+  renderChecks('conf'); renderChecks('disc');
+}
+function fillForm(t){
+  resetForm(); editId=t.id; $('form-title').textContent='Modifier le trade';
+  $('f-pair').value=esc(t.pair); $('f-entry').value=esc(t.entry); $('f-exit').value=esc(t.exit);
+  $('f-tp').value=esc(t.tp); $('f-sl').value=esc(t.sl); $('f-rr').value=esc(t.rr); $('f-analysis').value=esc(t.analysis);
+  (t.disciplines||[]).forEach(d=>{ if(d.done) checked.disc.add(d.label); });
+  (t.confirmations||[]).forEach(c=>{ if(c.done) checked.conf.add(c.label); });
+  closedOn=(t.closedOn==='tp'||t.closedOn==='sl')?t.closedOn:null; setSeg('seg-closed',closedOn);
+  keep.analysis=t.analysisImg||null; keep.exit=t.exitImg||null;
+  if(keep.analysis) setPreview('analysis',imgSrc(keep.analysis));
+  if(keep.exit) setPreview('exit',imgSrc(keep.exit));
+  renderChecks('conf'); renderChecks('disc');
+}
+function onPick(which,input){ const f=input.files&&input.files[0]; if(!f) return; pend[which]=f; keep[which]=null; setPreview(which,URL.createObjectURL(f)); }
+async function save(){
+  const pair=$('f-pair').value.trim(), err=$('form-error');
+  if(!pair){ err.textContent='Choisis une paire pour enregistrer le trade.'; $('f-pair').focus(); return; }
+  if(!db||!tradesCol){ err.textContent="Ton carnet n'est pas encore connecté. Réessaie dans un instant."; return; }
+  const btn=$('btn-save'); btn.disabled=true; btn.textContent='Enregistrement…'; err.textContent='';
+  try{
+    let ai=keep.analysis, ei=keep.exit;
+    if(pend.analysis){ if(!assets) throw new Error("L'envoi d'images n'est pas disponible ici."); ai=(await assets.upload(pend.analysis)).id; }
+    if(pend.exit){ if(!assets) throw new Error("L'envoi d'images n'est pas disponible ici."); ei=(await assets.upload(pend.exit)).id; }
+    const data={
+      pair, entry:$('f-entry').value.trim(), exit:$('f-exit').value.trim(),
+      tp:$('f-tp').value.trim(), sl:$('f-sl').value.trim(), rr:$('f-rr').value.trim(),
+      analysis:$('f-analysis').value.trim(),
+      confirmations: lists.conf.map(l=>({label:l,done:checked.conf.has(l)})),
+      disciplines: lists.disc.map(l=>({label:l,done:checked.disc.has(l)})),
+      closedOn, analysisImg:ai||null, exitImg:ei||null, updatedAt:Date.now(),
+    };
+    if(editId){ const cur=trades.find(x=>x.id===editId); data.createdAt=cur?cur.createdAt:Date.now(); await tradesCol.doc(editId).set(data); }
+    else { data.createdAt=Date.now(); await tradesCol.add(data); }
+    resetForm(); showView('carnet');
+  }catch(e){ err.textContent=(e&&e.message)?e.message:"Échec de l'enregistrement. Réessaie."; btn.disabled=false; btn.textContent='Enregistrer'; return; }
+  btn.disabled=false; btn.textContent='Enregistrer';
+}
+
+// ===== DÉTAIL =====
+function imgBlock(id,alt){ if(id){ const i=document.createElement('img'); i.className='shot'; i.loading='lazy'; i.alt=alt; i.src=imgSrc(id); return i; }
+  const d=document.createElement('div'); d.className='shot-empty'; d.textContent='Pas de capture'; return d; }
+function dChecks(container,arr){ container.innerHTML=''; if(!arr||!arr.length){ const e=document.createElement('div'); e.className='d-check no'; e.innerHTML='<span class="mk">·</span>'; const s=document.createElement('span'); s.textContent='Rien de noté'; e.appendChild(s); container.appendChild(e); return; }
+  for(const it of arr){ const row=document.createElement('div'); row.className='d-check '+(it.done?'yes':'no');
+    const mk=document.createElement('span'); mk.className='mk'; mk.textContent=it.done?'✓':'·';
+    const lb=document.createElement('span'); lb.textContent=it.label; row.appendChild(mk); row.appendChild(lb); container.appendChild(row); } }
+function openDetail(id){
+  const t=trades.find(x=>x.id===id); if(!t){ showView('carnet'); return; }
+  detailId=id;
+  $('d-pair').textContent=esc(t.pair)||'Sans paire'; $('d-date').textContent=fmtDate(t.createdAt);
+  const chips=$('d-chips'); chips.innerHTML='';
+  if(t.closedOn==='tp') chips.appendChild(chip('tp','Clôturé sur TP')); else if(t.closedOn==='sl') chips.appendChild(chip('sl','Clôturé sur SL')); else chips.appendChild(chip('wait','En attente'));
+  const r=tradeR(t); if(r!=null){ const p=document.createElement('span'); p.className='rpill '+(r>0?'pos':r<0?'neg':'flat'); p.textContent=fmtR(r); chips.appendChild(p); }
+  $('d-entry').textContent=esc(t.entry)||'—'; $('d-exit').textContent=esc(t.exit)||'—';
+  $('d-tp').textContent=esc(t.tp)||'—'; $('d-sl').textContent=esc(t.sl)||'—'; $('d-rr').textContent=esc(t.rr)||'—';
+  const an=esc(t.analysis).trim(); $('sec-analysis').style.display=an?'':'none'; $('d-analysis').textContent=an;
+  const ai=$('d-analysis-img'); ai.innerHTML=''; ai.appendChild(imgBlock(t.analysisImg,"Capture de l'analyse"));
+  const ei=$('d-exit-img'); ei.innerHTML=''; ei.appendChild(imgBlock(t.exitImg,'Capture de la sortie'));
+  const hasConf=(t.confirmations&&t.confirmations.length); $('sec-conf-d').style.display=hasConf?'':'none'; if(hasConf) dChecks($('d-confs'),t.confirmations);
+  dChecks($('d-checks'),t.disciplines);
+  $('btn-delete').textContent='Supprimer';
+  showView('detail');
+}
+async function del(){ if(!detailId||!tradesCol) return; const b=$('btn-delete'); b.disabled=true; b.textContent='Suppression…';
+  try{ await tradesCol.doc(detailId).delete(); detailId=null; showView('carnet'); }catch(e){ b.disabled=false; b.textContent='Supprimer'; return; } b.disabled=false; }
+
+// ===== TABLEAU DE BORD =====
+function periodTrades(){ let s=0; if(period==='week') s=startOfWeek(); else if(period==='month') s=startOfMonth(); else if(period==='year') s=startOfYear();
+  return trades.filter(t=>t.createdAt>=s); }
+function fmtRShort(v){ const a=Math.abs(v); const s=Number.isInteger(a)?String(a):a.toFixed(1); return (v>0?'+':v<0?'−':'')+s; }
+function smoothPath(pts){ let d='M '+pts[0].x.toFixed(1)+' '+pts[0].y.toFixed(1);
+  for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    const c1x=p1.x+(p2.x-p0.x)/6, c1y=p1.y+(p2.y-p0.y)/6, c2x=p2.x-(p3.x-p1.x)/6, c2y=p2.y-(p3.y-p1.y)/6;
+    d+=' C '+c1x.toFixed(1)+' '+c1y.toFixed(1)+' '+c2x.toFixed(1)+' '+c2y.toFixed(1)+' '+p2.x.toFixed(1)+' '+p2.y.toFixed(1); }
+  return d; }
+function curveSVG(points, el){
+  if(points.length<2) return '<div class="shot-empty">Pas assez de trades clôturés pour tracer la courbe.</div>';
+  const W=Math.max(260, Math.round((el&&el.clientWidth)||320)), H=200;
+  const padL=12,padR=14,padT=26,padB=16;
+  let min=Math.min(0,...points), max=Math.max(0,...points); if(min===max){ max=min+1; min-=1; }
+  const span=max-min; min-=span*0.12; max+=span*0.18;
+  const X=i=>padL+(W-padL-padR)*(points.length>1?i/(points.length-1):0.5);
+  const Y=v=>padT+(H-padT-padB)*(1-(v-min)/(max-min));
+  const final=points[points.length-1];
+  const col=final>0?'var(--green)':final<0?'var(--red)':'var(--gold)';
+  const pts=points.map((v,i)=>({x:X(i),y:Y(v)}));
+  // grille verticale
+  let grid='';
+  for(let i=0;i<points.length;i++){ const x=X(i).toFixed(1); grid+='<line x1="'+x+'" y1="'+padT+'" x2="'+x+'" y2="'+(H-padB)+'" stroke="var(--line)" stroke-width="1"/>'; }
+  // ligne zéro si pertinente
+  let zero=''; if(min<0&&max>0){ const zy=Y(0).toFixed(1); zero='<line x1="'+padL+'" y1="'+zy+'" x2="'+(W-padR)+'" y2="'+zy+'" stroke="var(--line-strong)" stroke-width="1" stroke-dasharray="2 5"/>'; }
+  // dots + étiquettes de valeur
+  const lblStep=points.length>18?Math.ceil(points.length/14):1;
+  let dots='',labels='';
+  points.forEach((v,i)=>{ if(i===0) return; const p=pts[i];
+    dots+='<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="'+(i===points.length-1?4:2.6)+'" fill="'+col+'"/>';
+    if(i%lblStep===0 || i===points.length-1){ const ly=Math.max(12,p.y-9);
+      labels+='<text x="'+p.x.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted)" font-family="Archivo,sans-serif">'+fmtRShort(v)+'</text>'; }
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="Courbe cumulée en R">'
+    +grid+zero
+    +'<path d="'+smoothPath(pts)+'" fill="none" stroke="'+col+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
+    +dots+labels+'</svg>';
+}
+function renderDashboard(){
+  const sub=period==='week'?'cette semaine':period==='month'?'ce mois':period==='year'?'cette année':'';
+  const subset=periodTrades();
+  const closed=subset.filter(t=>t.closedOn==='tp'||t.closedOn==='sl').sort((a,b)=>a.createdAt-b.createdAt);
+  const tp=closed.filter(t=>t.closedOn==='tp'), sl=closed.filter(t=>t.closedOn==='sl');
+  $('dash-empty').hidden=closed.length>0; $('dash-body').style.display=closed.length?'':'none';
+  $('dash-empty-sub').textContent = subset.length? ('Aucun trade clôturé '+(sub||'pour l\u2019instant')+'. Marque TP ou SL pour suivre ta performance.') : 'Clôture des trades sur TP ou SL pour suivre ta performance.';
+  if(!closed.length) return;
+  const totalR=closed.reduce((s,t)=>s+tradeR(t),0);
+  const winRate=Math.round(tp.length/closed.length*100);
+  const rrVals=tp.map(t=>parseRR(t.rr)).filter(v=>v!=null);
+  const avgRR=rrVals.length? (rrVals.reduce((a,b)=>a+b,0)/rrVals.length):null;
+  $('k-trades').textContent=closed.length;
+  $('k-win').textContent=winRate+'%';
+  const kr=$('k-r'); kr.textContent=fmtR(totalR); kr.className='v '+(totalR>0?'pos':totalR<0?'neg':'');
+  $('k-rr').textContent=avgRR!=null?('1:'+avgRR.toFixed(1)):'—';
+  const pts=[0]; let acc=0; for(const t of closed){ acc+=tradeR(t); pts.push(acc); }
+  $('curve').innerHTML=curveSVG(pts,$('curve'));
+  $('curve-end').textContent='Total · '+fmtR(totalR);
+  const tot=tp.length+sl.length;
+  $('bar-tp').style.width=(tot?tp.length/tot*100:0)+'%';
+  $('bar-sl').style.width=(tot?sl.length/tot*100:0)+'%';
+  $('foot-tp').textContent=tp.length+' TP';
+  $('foot-sl').textContent=sl.length+' SL';
+}
+
+// ===== CHECKLIST =====
+let planSaveT=null;
+function renderChecklist(){ if(document.activeElement!==$('plan-text')) $('plan-text').value=planText; renderChecks('plan'); }
+
+// ===== ANNONCES =====
+function fmtTime(ms){ return new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+function fmtAnn(ms){ return cap(new Date(ms).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+' · '+fmtTime(ms); }
+function relTime(ms){ const d=ms-Date.now(); if(d< -60000) return 'Passée'; const min=Math.round(d/60000); if(min<1) return 'Maintenant'; if(min<60) return 'dans '+min+' min'; const h=Math.floor(min/60); if(h<24) return 'dans '+h+' h'; const j=Math.floor(h/24); return 'dans '+j+' j'; }
+function upcomingWeek(){ const now=Date.now(), end=startOfWeek()+7*864e5; return announcements.filter(a=>a&&a.at>=now&&a.at<end).sort((a,b)=>a.at-b.at); }
+function updateAnnBadge(){ $('ann-badge').hidden = upcomingWeek().length===0; }
+function renderAnnonces(){
+  // statut alertes
+  const hasN=('Notification' in window);
+  const st=$('alert-status'), bt=$('alert-enable');
+  if(!hasN){ st.innerHTML="Notifications non disponibles ici — le bandeau s'affichera à l'ouverture."; bt.style.display='none'; }
+  else if(Notification.permission==='granted'){ st.innerHTML='Alertes : <b>actives</b> (carnet ouvert)'; bt.style.display='none'; }
+  else if(Notification.permission==='denied'){ st.innerHTML="Alertes bloquées par le navigateur."; bt.style.display='none'; }
+  else { st.textContent='Alertes : inactives'; bt.style.display=''; }
+  // bandeau semaine
+  const up=upcomingWeek(), wb=$('ann-week');
+  if(up.length){ wb.hidden=false; wb.innerHTML='<b>Cette semaine :</b> '+up.length+(up.length>1?' annonces importantes.':' annonce importante.'); const names=document.createElement('div'); names.style.marginTop='4px'; names.style.color='var(--muted)'; names.textContent=up.map(a=>a.name+' ('+fmtTime(a.at)+')').join(' · '); wb.appendChild(names); }
+  else wb.hidden=true;
+  // liste
+  const box=$('ann-list'); box.innerHTML='';
+  const sorted=[...announcements].sort((a,b)=>a.at-b.at);
+  $('ann-empty').hidden=sorted.length>0;
+  const now=Date.now();
+  for(const a of sorted){ const row=document.createElement('div'); row.className='ann'+(a.at<now-60000?' past':'');
+    const body=document.createElement('div'); body.className='ann-body';
+    const nm=document.createElement('div'); nm.className='ann-name'; nm.textContent=a.name;
+    const wh=document.createElement('div'); wh.className='ann-when'; wh.textContent=fmtAnn(a.at)+' · rappel '+(a.lead||10)+' min avant';
+    body.appendChild(nm); body.appendChild(wh);
+    const rel=document.createElement('div'); rel.className='ann-rel'; rel.textContent=relTime(a.at);
+    const del=document.createElement('button'); del.className='ann-del'; del.type='button'; del.textContent='✕'; del.title='Supprimer';
+    del.addEventListener('click',()=>{ const i=announcements.indexOf(a); if(i>=0){ announcements.splice(i,1); saveConfig(); renderAnnonces(); } });
+    row.appendChild(body); row.appendChild(rel); row.appendChild(del); box.appendChild(row);
+  }
+  updateAnnBadge();
+}
+function openAnnForm(){ $('ann-form').hidden=false; $('ann-new').style.display='none'; $('ann-error').textContent=''; $('ann-name').focus(); }
+function closeAnnForm(){ $('ann-form').hidden=true; $('ann-new').style.display=''; $('ann-error').textContent=''; }
+function addAnn(){
+  const err=$('ann-error'); err.textContent='';
+  const name=$('ann-name').value.trim(), date=$('ann-date').value, time=$('ann-time').value, lead=parseInt($('ann-lead').value,10)||10;
+  if(!name){ err.textContent="Donne un nom à l'annonce."; return; }
+  if(!date||!time){ err.textContent='Choisis la date et l\u2019heure.'; return; }
+  const at=new Date(date+'T'+time).getTime();
+  if(!isFinite(at)){ err.textContent='Date ou heure invalide.'; return; }
+  announcements.push({name, at, lead}); saveConfig();
+  $('ann-name').value=''; $('ann-date').value=''; $('ann-time').value='';
+  closeAnnForm(); renderAnnonces();
+}
+let toastT=null;
+function toast(msg){ const el=$('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),6000); }
+function notify(title,body){ try{ if(('Notification' in window)&&Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' · '+body); }
+const alerted=new Set();
+function checkAnnouncements(){
+  const now=Date.now();
+  for(const a of announcements){ if(!a||!a.at) continue;
+    const lead=(a.lead||10)*60000;
+    const kPre=a.at+'|'+a.name+'|pre', kNow=a.at+'|'+a.name+'|now';
+    if(now>=a.at-lead && now<a.at && !alerted.has(kPre)){ alerted.add(kPre); notify('Annonce dans '+(a.lead||10)+' min', a.name+' à '+fmtTime(a.at)); }
+    if(now>=a.at && now<a.at+60000 && !alerted.has(kNow)){ alerted.add(kNow); notify("C'est l'heure", a.name); }
+  }
+  if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge();
+}
+
+// ===== refresh =====
+function refresh(){
+  renderWeeks();
+  if(currentView==='dashboard') renderDashboard();
+  else if(currentView==='annonces') renderAnnonces();
+  else if(currentView==='checklist') renderChecklist();
+  else if(currentView==='week' && openWeekKey!=null){ if(trades.some(t=>mondayOf(t.createdAt)===openWeekKey)) openWeek(openWeekKey); else showView('carnet'); }
+  else if(currentView==='detail' && detailId){ if(trades.some(t=>t.id===detailId)) openDetail(detailId); else showView('carnet'); }
+  updateAnnBadge();
+}
+
+// ===== events =====
+$('btn-new').addEventListener('click',()=>{ resetForm(); showView('form'); });
+$('back-form').addEventListener('click',()=>showView(editId?'detail':'carnet'));
+$('back-week').addEventListener('click',()=>showView('carnet'));
+$('back-detail').addEventListener('click',()=>{ if(openWeekKey!=null && trades.some(t=>t.id===detailId && mondayOf(t.createdAt)===openWeekKey)) openWeek(openWeekKey); else showView('carnet'); });
+$('btn-save').addEventListener('click',save);
+$('btn-edit').addEventListener('click',()=>{ const t=trades.find(x=>x.id===detailId); if(t) fillForm(t); showView('form'); });
+$('btn-delete').addEventListener('click',()=>{ const b=$('btn-delete'); if(b.textContent==='Confirmer ?') del(); else { b.textContent='Confirmer ?'; setTimeout(()=>{ if(b&&!b.disabled) b.textContent='Supprimer'; },3000); } });
+$('f-analysis-img').addEventListener('change',e=>onPick('analysis',e.target));
+$('f-exit-img').addEventListener('change',e=>onPick('exit',e.target));
+document.querySelectorAll('.preview .rm').forEach(b=>b.addEventListener('click',()=>{ const w=b.dataset.t; pend[w]=null; keep[w]=null; setPreview(w,null); $(w==='analysis'?'f-analysis-img':'f-exit-img').value=''; }));
+document.querySelectorAll('#seg-closed button').forEach(b=>b.addEventListener('click',()=>{ closedOn=(closedOn===b.dataset.v?null:b.dataset.v); setSeg('seg-closed',closedOn); }));
+document.querySelectorAll('.manage-toggle').forEach(b=>b.addEventListener('click',()=>openManage(b.dataset.kind)));
+document.querySelectorAll('.add-btn').forEach(b=>b.addEventListener('click',()=>addItem(b.dataset.kind)));
+document.querySelectorAll('.done-btn').forEach(b=>b.addEventListener('click',()=>closeManage(b.dataset.kind)));
+['conf','disc','plan'].forEach(k=>$('add-'+k).addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addItem(k); } }));
+$('plan-text').addEventListener('input',e=>{ planText=e.target.value; clearTimeout(planSaveT); planSaveT=setTimeout(saveConfig,700); });
+$('plan-reset').addEventListener('click',()=>{ checked.plan.clear(); saveConfig(); renderChecks('plan'); });
+$('ann-new').addEventListener('click',openAnnForm);
+$('ann-cancel').addEventListener('click',closeAnnForm);
+$('ann-add').addEventListener('click',addAnn);
+$('alert-enable').addEventListener('click',()=>{ if('Notification' in window) Notification.requestPermission().then(()=>{ renderAnnonces(); if(Notification.permission==='granted') toast('Alertes activées','OK'); }); });
+// pair chips
+COMMON_PAIRS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.textContent=p; b.addEventListener('click',()=>{ $('f-pair').value=p; $('f-pair').focus(); }); $('pair-chips').appendChild(b); });
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
+  if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces') renderAnnonces(); }));
+document.querySelectorAll('#period button').forEach(b=>b.addEventListener('click',()=>{ period=b.dataset.p; document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b)); renderDashboard(); }));
+let rzT=null; addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(currentView==='dashboard') renderDashboard(); },200); });
+
+// ===== init =====
+async function init(){
+  if(!window.claude||!window.claude.use){ $('loading').textContent="Ouvre cette page depuis claude.ai pour activer l'enregistrement."; return; }
+  const [d,u,a]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('assets')]);
+  db=d; assets=a;
+  if(!db||!u){ $('loading').textContent="Connexion indisponible. Vérifie que tu es connecté, puis recharge."; return; }
+  uid=await u.id();
+  if(!uid){ $('loading').textContent="Connecte-toi pour enregistrer tes trades sur tes appareils."; return; }
+  tradesCol=db.collection('data/users/'+uid);
+  cfgDoc=db.doc('data/users/'+uid+'/_cfg/app/main');
+
+  cfgDoc.onSnapshot(snap=>{
+    const data=snap.exists?snap.data():null;
+    announcements=Array.isArray(data&&data.announcements)?data.announcements:[];
+    if(!editingLists){
+      lists.disc=Array.isArray(data&&data.disciplines)?data.disciplines:[...DEFAULT_DISC];
+      lists.conf=Array.isArray(data&&data.confirmations)?data.confirmations:[];
+      lists.plan=Array.isArray(data&&data.planChecklist)?data.planChecklist:[];
+      checked.plan=new Set(Array.isArray(data&&data.planDone)?data.planDone:[]);
+      planText=(data&&typeof data.plan==='string')?data.plan:'';
+      if(!views.form.hidden){ renderChecks('conf'); renderChecks('disc'); }
+      if(!views.checklist.hidden) renderChecklist();
+    }
+    if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge();
+    if(!morningShown){ const up=upcomingWeek(); if(up.length){ morningShown=true; toast('Annonces cette semaine',''+up.length+' à surveiller'); } }
+  },()=>{});
+
+  let done=false;
+  const timer=setTimeout(()=>{ if(!done) $('loading').textContent='Ton carnet met du temps à répondre…'; },10000);
+  tradesCol.orderBy('createdAt','desc').onSnapshot(snap=>{
+    done=true; clearTimeout(timer); $('loading').style.display='none';
+    trades=snap.docs.filter(doc=>doc.id!=='_cfg').map(doc=>({id:doc.id,...doc.data()})).filter(t=>t.createdAt);
+    refresh();
+  },e=>{ clearTimeout(timer); $('loading').style.display='none'; $('sub').textContent='Hors ligne'; });
+
+  setInterval(checkAnnouncements, 30000);
+  setTimeout(checkAnnouncements, 2000);
+}
+showView('checklist'); renderChecklist();
+init();
+</script>
+
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+
+<!-- Service worker : installation hors-ligne (PWA) -->
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
+</body>
+</html>
