@@ -987,18 +987,35 @@ function notify(title,body,sound){ try{ if(('Notification' in window)&&Notificat
 function pad2(n){ return String(n).padStart(2,'0'); }
 function icsDate(ms){ const d=new Date(ms); return ''+d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())+'T'+pad2(d.getUTCHours())+pad2(d.getUTCMinutes())+pad2(d.getUTCSeconds())+'Z'; }
 function icsEsc(s){ return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
-function downloadICS(a){
+function buildICS(a){
   const uid=a.at+'-'+Math.random().toString(36).slice(2)+'@carnet-trades';
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet de trades//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet de trades//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH',
     'BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+icsDate(Date.now()),'DTSTART:'+icsDate(a.at),'DTEND:'+icsDate(a.at+5*60000),
     'SUMMARY:'+icsEsc(a.name),'DESCRIPTION:'+icsEsc('Annonce économique — Carnet de trades'),
     'BEGIN:VALARM','TRIGGER:-PT'+(a.lead||10)+'M','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(a.name),'END:VALARM',
     'END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}); const url=URL.createObjectURL(blob);
-  const link=document.createElement('a'); link.href=url; link.download=((a.name||'annonce').replace(/[^\w-]+/g,'_'))+'.ics'; link.rel='noopener';
+}
+function icsFilename(a){ return ((a.name||'annonce').replace(/[^\w-]+/g,'_'))+'.ics'; }
+function browserDownloadICS(a){
+  const blob=new Blob([buildICS(a)],{type:'text/calendar;charset=utf-8'}); const url=URL.createObjectURL(blob);
+  const link=document.createElement('a'); link.href=url; link.download=icsFilename(a); link.rel='noopener';
   document.body.appendChild(link); link.click();
   setTimeout(()=>{ try{ document.body.removeChild(link); }catch(e){} URL.revokeObjectURL(url); },2000);
   toast('Rappel calendrier créé — ouvre le fichier pour l\u2019ajouter');
+}
+async function downloadICS(a){
+  // Sur claude.ai : capacité « downloads ». Ailleurs (ou shim local) : téléchargement direct.
+  try{
+    if(window.claude && window.claude.use){
+      const dl=await window.claude.use('downloads');
+      if(dl && dl.save){
+        try{ await dl.save({filename:icsFilename(a), data:buildICS(a)}); toast('Rappel ajouté au calendrier'); }
+        catch(e){ if(!(e && e.code==='declined')) toast('Export calendrier indisponible ici'); }
+        return;
+      }
+    }
+  }catch(e){}
+  browserDownloadICS(a);
 }
 const alerted=new Set();
 function checkAnnouncements(){
