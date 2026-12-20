@@ -209,8 +209,9 @@
   .ann .ann-name{font-family:var(--display);font-size:16px;font-weight:600;color:var(--text);}
   .ann .ann-when{color:var(--muted);font-size:12.5px;margin-top:2px;}
   .ann .ann-rel{font-weight:700;font-size:12.5px;color:var(--gold);white-space:nowrap;}
-  .ann .ann-del{flex:none;width:34px;height:34px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:9px;cursor:pointer;font-size:15px;}
-  .ann .ann-del:hover{color:var(--red);border-color:rgba(217,96,74,.5);}
+  .ann .ann-ic{flex:none;width:34px;height:34px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:9px;cursor:pointer;font-size:15px;}
+  .ann .ann-ic:hover{color:var(--text);border-color:var(--line-strong);}
+  .ann .ann-ic.del:hover{color:var(--red);border-color:rgba(217,96,74,.5);}
   .alert-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;}
   .alert-row .st{font-size:13.5px;color:var(--muted);}
   .alert-row .st b{color:var(--green);}
@@ -433,7 +434,7 @@
   <!-- ANNONCES -->
   <section id="view-annonces" class="view" hidden>
     <h2 style="margin-bottom:4px;">Annonces économiques</h2>
-    <p class="sub" style="margin-bottom:14px;">Ajoute tes annonces : tu seras prévenu à l'approche, tant que le carnet est ouvert.</p>
+    <p class="sub" style="margin-bottom:14px;">Alerte sonore tant que le carnet est ouvert. Pour un rappel même app fermée, ajoute l'annonce à ton calendrier (bouton 📅).</p>
 
     <div class="alert-row">
       <div class="st" id="alert-status">Alertes : inactives</div>
@@ -458,6 +459,17 @@
           <option value="30">30 minutes</option>
           <option value="60">1 heure</option>
         </select>
+      </div>
+      <div class="field"><label for="ann-sound">Sonnerie (alerte dans l'app)</label>
+        <div style="display:flex;gap:8px;">
+          <select id="ann-sound" style="flex:1;">
+            <option value="carillon" selected>Carillon</option>
+            <option value="bip">Bip</option>
+            <option value="alarme">Alarme</option>
+            <option value="aucune">Aucune</option>
+          </select>
+          <button type="button" id="ann-test" class="btn btn-ghost" style="flex:none;">Écouter</button>
+        </div>
       </div>
       <p class="form-error" id="ann-error"></p>
       <div style="display:flex;gap:10px;margin-top:16px;">
@@ -848,9 +860,11 @@ function renderAnnonces(){
     const wh=document.createElement('div'); wh.className='ann-when'; wh.textContent=fmtAnn(a.at)+' · rappel '+(a.lead||10)+' min avant';
     body.appendChild(nm); body.appendChild(wh);
     const rel=document.createElement('div'); rel.className='ann-rel'; rel.textContent=relTime(a.at);
-    const del=document.createElement('button'); del.className='ann-del'; del.type='button'; del.textContent='✕'; del.title='Supprimer';
+    const cal=document.createElement('button'); cal.className='ann-ic'; cal.type='button'; cal.textContent='📅'; cal.title='Ajouter au calendrier (rappel même app fermée)';
+    cal.addEventListener('click',()=>downloadICS(a));
+    const del=document.createElement('button'); del.className='ann-ic del'; del.type='button'; del.textContent='✕'; del.title='Supprimer';
     del.addEventListener('click',()=>{ const i=announcements.indexOf(a); if(i>=0){ announcements.splice(i,1); saveConfig(); renderAnnonces(); } });
-    row.appendChild(body); row.appendChild(rel); row.appendChild(del); box.appendChild(row);
+    row.appendChild(body); row.appendChild(rel); row.appendChild(cal); row.appendChild(del); box.appendChild(row);
   }
   updateAnnBadge();
 }
@@ -858,26 +872,52 @@ function openAnnForm(){ $('ann-form').hidden=false; $('ann-new').style.display='
 function closeAnnForm(){ $('ann-form').hidden=true; $('ann-new').style.display=''; $('ann-error').textContent=''; }
 function addAnn(){
   const err=$('ann-error'); err.textContent='';
-  const name=$('ann-name').value.trim(), date=$('ann-date').value, time=$('ann-time').value, lead=parseInt($('ann-lead').value,10)||10;
+  const name=$('ann-name').value.trim(), date=$('ann-date').value, time=$('ann-time').value, lead=parseInt($('ann-lead').value,10)||10, sound=$('ann-sound').value;
   if(!name){ err.textContent="Donne un nom à l'annonce."; return; }
   if(!date||!time){ err.textContent='Choisis la date et l\u2019heure.'; return; }
   const at=new Date(date+'T'+time).getTime();
   if(!isFinite(at)){ err.textContent='Date ou heure invalide.'; return; }
-  announcements.push({name, at, lead}); saveConfig();
+  announcements.push({name, at, lead, sound}); saveConfig();
   $('ann-name').value=''; $('ann-date').value=''; $('ann-time').value='';
   closeAnnForm(); renderAnnonces();
 }
 let toastT=null;
 function toast(msg){ const el=$('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),6000); }
-function notify(title,body){ try{ if(('Notification' in window)&&Notification.permission==='granted') new Notification(title,{body}); }catch(e){} toast(title+' · '+body); }
+// --- sonneries (WebAudio) ---
+let actx=null;
+function audio(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx&&actx.state==='suspended'){ try{ actx.resume(); }catch(e){} } return actx; }
+function beep(ctx,freq,start,dur,vol){ const o=ctx.createOscillator(), g=ctx.createGain(); o.type='sine'; o.frequency.value=freq; o.connect(g); g.connect(ctx.destination); const t=ctx.currentTime+start; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.start(t); o.stop(t+dur+0.03); }
+function playSound(kind){ if(!kind||kind==='aucune') return; const ctx=audio(); if(!ctx) return;
+  if(kind==='bip'){ beep(ctx,880,0,0.16,0.3); beep(ctx,880,0.24,0.16,0.3); }
+  else if(kind==='alarme'){ for(let i=0;i<4;i++){ beep(ctx,1000,i*0.32,0.14,0.35); beep(ctx,700,i*0.32+0.16,0.14,0.35); } }
+  else { beep(ctx,659,0,0.26,0.3); beep(ctx,880,0.24,0.26,0.3); beep(ctx,1047,0.48,0.5,0.3); } }
+function alertFx(sound){ playSound(sound||'carillon'); try{ if(navigator.vibrate) navigator.vibrate([250,120,250]); }catch(e){} }
+function notify(title,body,sound){ try{ if(('Notification' in window)&&Notification.permission==='granted') new Notification(title,{body:body}); }catch(e){} alertFx(sound); toast(title+' · '+body); }
+// --- export calendrier (.ics) : rappel natif même app fermée ---
+function pad2(n){ return String(n).padStart(2,'0'); }
+function icsDate(ms){ const d=new Date(ms); return ''+d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())+'T'+pad2(d.getUTCHours())+pad2(d.getUTCMinutes())+pad2(d.getUTCSeconds())+'Z'; }
+function icsEsc(s){ return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+function downloadICS(a){
+  const uid=a.at+'-'+Math.random().toString(36).slice(2)+'@carnet-trades';
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet de trades//FR','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+    'BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+icsDate(Date.now()),'DTSTART:'+icsDate(a.at),'DTEND:'+icsDate(a.at+5*60000),
+    'SUMMARY:'+icsEsc(a.name),'DESCRIPTION:'+icsEsc('Annonce économique — Carnet de trades'),
+    'BEGIN:VALARM','TRIGGER:-PT'+(a.lead||10)+'M','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(a.name),'END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}); const url=URL.createObjectURL(blob);
+  const link=document.createElement('a'); link.href=url; link.download=((a.name||'annonce').replace(/[^\w-]+/g,'_'))+'.ics'; link.rel='noopener';
+  document.body.appendChild(link); link.click();
+  setTimeout(()=>{ try{ document.body.removeChild(link); }catch(e){} URL.revokeObjectURL(url); },2000);
+  toast('Rappel calendrier créé — ouvre le fichier pour l\u2019ajouter');
+}
 const alerted=new Set();
 function checkAnnouncements(){
   const now=Date.now();
   for(const a of announcements){ if(!a||!a.at) continue;
     const lead=(a.lead||10)*60000;
     const kPre=a.at+'|'+a.name+'|pre', kNow=a.at+'|'+a.name+'|now';
-    if(now>=a.at-lead && now<a.at && !alerted.has(kPre)){ alerted.add(kPre); notify('Annonce dans '+(a.lead||10)+' min', a.name+' à '+fmtTime(a.at)); }
-    if(now>=a.at && now<a.at+60000 && !alerted.has(kNow)){ alerted.add(kNow); notify("C'est l'heure", a.name); }
+    if(now>=a.at-lead && now<a.at && !alerted.has(kPre)){ alerted.add(kPre); notify('Annonce dans '+(a.lead||10)+' min', a.name+' à '+fmtTime(a.at), a.sound); }
+    if(now>=a.at && now<a.at+60000 && !alerted.has(kNow)){ alerted.add(kNow); notify("C'est l'heure", a.name, a.sound); }
   }
   if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge();
 }
@@ -914,6 +954,7 @@ $('plan-reset').addEventListener('click',()=>{ checked.plan.clear(); saveConfig(
 $('ann-new').addEventListener('click',openAnnForm);
 $('ann-cancel').addEventListener('click',closeAnnForm);
 $('ann-add').addEventListener('click',addAnn);
+$('ann-test').addEventListener('click',()=>{ audio(); playSound($('ann-sound').value); });
 $('alert-enable').addEventListener('click',()=>{ if('Notification' in window) Notification.requestPermission().then(()=>{ renderAnnonces(); if(Notification.permission==='granted') toast('Alertes activées','OK'); }); });
 // pair chips
 COMMON_PAIRS.forEach(p=>{ const b=document.createElement('button'); b.type='button'; b.textContent=p; b.addEventListener('click',()=>{ $('f-pair').value=p; $('f-pair').focus(); }); $('pair-chips').appendChild(b); });
