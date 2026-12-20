@@ -1136,10 +1136,10 @@ let calEvents=[], calFetched=null, calLoaded=false, calLoading=false;
 const CURRENCIES=['USD','EUR','GBP','JPY','AUD','CAD','CHF','NZD','CNY'];
 const IMPACTS=[['High','Fort','high'],['Medium','Moyen','med'],['Low','Faible','low']];
 function loadSet(key,def){ try{ const s=JSON.parse(localStorage.getItem(key)||'null'); return new Set(Array.isArray(s)?s:def); }catch(e){ return new Set(def); } }
-let calImp=loadSet('carnet.cal.imp2',['High','Medium']);
+let calImp=loadSet('carnet.cal.imp3',['High','Medium','Low']);
 let calCurr=loadSet('carnet.cal.curr',CURRENCIES);
 let tmpImp=null, tmpCurr=null;
-function saveCalPrefs(){ try{ localStorage.setItem('carnet.cal.imp2',JSON.stringify([...calImp])); localStorage.setItem('carnet.cal.curr',JSON.stringify([...calCurr])); }catch(e){} }
+function saveCalPrefs(){ try{ localStorage.setItem('carnet.cal.imp3',JSON.stringify([...calImp])); localStorage.setItem('carnet.cal.curr',JSON.stringify([...calCurr])); }catch(e){} }
 function impLvl(i){ return i==='High'?'High':i==='Medium'?'Medium':'Low'; }
 async function loadCalendar(force){
   const st=$('cal-status');
