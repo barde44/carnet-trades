@@ -197,6 +197,15 @@
   .shot{width:100%;border-radius:12px;border:1px solid var(--line);display:block;}
   .shot-empty{color:var(--faint);font-size:14px;padding:22px;text-align:center;border:1px dashed var(--line);border-radius:12px;}
   .d-checks{display:flex;flex-direction:column;gap:9px;}
+  .disc-score{display:flex;align-items:center;gap:10px;margin-top:12px;}
+  .disc-score .bar{flex:1;height:7px;background:var(--line);border-radius:999px;overflow:hidden;}
+  .disc-score .bar i{display:block;height:100%;width:0;background:var(--gold);border-radius:999px;transition:width .2s;}
+  .disc-score .sc{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;}
+  .disc-score.full .bar i{background:var(--green);}
+  .disc-score.full .sc{color:var(--green);}
+  .sec-note{font-size:11.5px;color:var(--muted);font-style:italic;}
+  .legend{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--muted);background:var(--gold-soft);border-radius:10px;padding:10px 12px;margin:0 0 12px;line-height:1.5;}
+  .legend>span{color:var(--gold);font-weight:800;flex:none;}
   .d-check{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--text);}
   .d-check .mk{flex:none;width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;}
   .d-check.yes .mk{background:var(--gold-soft);color:var(--gold);}
@@ -378,14 +387,10 @@
 
     <div class="field list-sec">
       <div class="sec-head"><span class="group-label">Discipline</span>
-        <button type="button" class="link-btn manage-toggle" data-kind="disc">✎ Modifier la liste</button></div>
+        <span class="sec-note">d'après ta checklist</span></div>
       <div class="checks" id="checks-disc"></div>
-      <div class="empty-hint" id="hint-disc" hidden>Ajoute tes règles avec « Modifier la liste ».</div>
-      <div class="manage" id="manage-disc" hidden>
-        <div id="manage-list-disc"></div>
-        <div class="add-row"><input type="text" id="add-disc" placeholder="Nouvelle règle…" autocomplete="off" /><button type="button" class="btn btn-ghost add-btn" data-kind="disc">Ajouter</button></div>
-        <button type="button" class="btn btn-gold done-btn" data-kind="disc" style="margin-top:12px;width:100%;justify-content:center;">Terminé</button>
-      </div>
+      <div class="empty-hint" id="hint-disc" hidden>Définis ta checklist dans l'onglet « Checklist » : elle apparaîtra ici à chaque trade.</div>
+      <div class="disc-score" id="disc-score" hidden><div class="bar"><i></i></div><span class="sc"></span></div>
     </div>
 
     <div class="field">
@@ -419,7 +424,7 @@
     <div class="section"><h3>Capture de l'analyse</h3><div id="d-analysis-img"></div></div>
     <div class="section"><h3>Capture de la sortie</h3><div id="d-exit-img"></div></div>
     <div class="section" id="sec-conf-d"><h3>Confirmations</h3><div class="d-checks" id="d-confs"></div></div>
-    <div class="section"><h3>Discipline</h3><div class="d-checks" id="d-checks"></div></div>
+    <div class="section"><h3>Discipline</h3><div class="d-checks" id="d-checks"></div><div class="disc-score" id="d-disc-score" hidden><div class="bar"><i></i></div><span class="sc"></span></div></div>
     <div class="detail-actions">
       <button id="btn-edit" class="btn btn-ghost" type="button">Modifier</button>
       <button id="btn-delete" class="btn btn-danger" type="button">Supprimer</button>
@@ -491,6 +496,7 @@
     <div class="field list-sec">
       <div class="sec-head"><span class="group-label">Checklist pré-trade</span>
         <button type="button" class="link-btn manage-toggle" data-kind="plan">✎ Modifier la liste</button></div>
+      <p class="legend"><span>✓</span> Avant chaque trade, assure-toi que toutes les cases soient cochées. Personnalise-les avec « Modifier la liste » — elles servent aussi de discipline au moment d'enregistrer un trade.</p>
       <div class="checks" id="checks-plan"></div>
       <div class="empty-hint" id="hint-plan" hidden>Ajoute tes points à vérifier avec « Modifier la liste » (ex. Y a-t-il un setup ? Suis-je dans la tendance ?).</div>
       <div class="manage" id="manage-plan" hidden>
@@ -649,9 +655,12 @@
 </script>
 
 <script type="module">
-const DEFAULT_DISC = [
-  "J'ai respecté mon plan","J'ai respecté mon analyse","J'ai été patient",
-  "J'ai attendu mes confirmations","J'ai vérifié la tendance journalière",
+const DEFAULT_PLAN = [
+  "J'ai respecté mon plan de trading",
+  "Je suis dans le sens de la tendance",
+  "J'ai eu ma confirmation d'entrée",
+  "Mon risque est maîtrisé (1 à 2% max)",
+  "Mon ratio gain/risque est d'au moins 1:2",
 ];
 const PAIRS = [
   "XAUUSD","XAGUSD","XAUEUR",
@@ -687,12 +696,12 @@ const cap=(s)=> s? s.charAt(0).toUpperCase()+s.slice(1) : s;
 let db=null, assets=null, tradesCol=null, cfgDoc=null, uid=null;
 let trades=[], detailId=null, editId=null, closedOn=null, period='all', periodOffset=0, openWeekKey=null;
 const pend={analysis:null,exit:null}, keep={analysis:null,exit:null};
-const lists={disc:[...DEFAULT_DISC], conf:[], plan:[]};
+const lists={conf:[], plan:[...DEFAULT_PLAN]};
 const checked={disc:new Set(), conf:new Set(), plan:new Set()};
 const manageMode={disc:false, conf:false, plan:false};
 let editingLists=false, planText='', announcements=[], morningShown=false;
 let capital=0, capEditing=false;
-const getList=(k)=>lists[k];
+const getList=(k)=> k==='disc'?lists.plan:lists[k];
 
 // dates & R
 function mondayOf(ms){ const d=new Date(ms); d.setHours(0,0,0,0); const g=(d.getDay()+6)%7; d.setDate(d.getDate()-g); return d.getTime(); }
@@ -766,13 +775,18 @@ function renderChecks(kind){
   for(const label of arr){
     const lab=document.createElement('label'); lab.className='check';
     const inp=document.createElement('input'); inp.type='checkbox'; inp.checked=checked[kind].has(label);
-    inp.addEventListener('change',()=>{ inp.checked?checked[kind].add(label):checked[kind].delete(label); if(kind==='plan') saveConfig(); });
+    inp.addEventListener('change',()=>{ inp.checked?checked[kind].add(label):checked[kind].delete(label); if(kind==='plan') saveConfig(); if(kind==='disc') renderDiscScore(); });
     const bx=document.createElement('span'); bx.className='box';
     bx.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M20 6 9 17l-5-5"/></svg>';
     const sp=document.createElement('span'); sp.className='lbl'; sp.textContent=label;
     lab.appendChild(inp); lab.appendChild(bx); lab.appendChild(sp); box.appendChild(lab);
   }
+  if(kind==='disc') renderDiscScore();
 }
+function renderDiscScore(){ const el=$('disc-score'); if(!el) return; const arr=getList('disc'); const total=arr.length, done=arr.filter(l=>checked.disc.has(l)).length;
+  if(!total){ el.hidden=true; return; } el.hidden=false; el.querySelector('i').style.width=Math.round(done/total*100)+'%'; el.querySelector('.sc').textContent=done+' / '+total+' respectés'; el.classList.toggle('full',done===total); }
+function renderDetailScore(arr){ const el=$('d-disc-score'); if(!el) return; arr=arr||[]; const total=arr.length, done=arr.filter(d=>d.done).length;
+  if(!total){ el.hidden=true; return; } el.hidden=false; el.querySelector('i').style.width=Math.round(done/total*100)+'%'; el.querySelector('.sc').textContent=done+' / '+total+' respectés'; el.classList.toggle('full',done===total); }
 function renderManage(kind){
   const box=$('manage-list-'+kind), arr=getList(kind); box.innerHTML='';
   arr.forEach((label,i)=>{
@@ -798,7 +812,7 @@ function closeManage(kind){ syncLabels(kind); manageMode[kind]=false; editingLis
   $('manage-'+kind).hidden=true; document.querySelector('.manage-toggle[data-kind="'+kind+'"]').hidden=false;
   const set=checked[kind]; for(const v of Array.from(set)) if(!lists[kind].includes(v)) set.delete(v); saveConfig(); renderChecks(kind); }
 function saveConfig(){ if(!cfgDoc) return; cfgDoc.set({
-  disciplines:lists.disc, confirmations:lists.conf,
+  confirmations:lists.conf,
   plan:planText, planChecklist:lists.plan, planDone:[...checked.plan],
   announcements:announcements, capital:capital
 }).catch(()=>{}); }
@@ -844,7 +858,7 @@ async function save(){
       riskUsd:(function(){ const v=parseFloat($('f-risk').value.replace(',','.')); return (isFinite(v)&&v>0)?v:null; })(),
       analysis:$('f-analysis').value.trim(),
       confirmations: lists.conf.map(l=>({label:l,done:checked.conf.has(l)})),
-      disciplines: lists.disc.map(l=>({label:l,done:checked.disc.has(l)})),
+      disciplines: getList('disc').map(l=>({label:l,done:checked.disc.has(l)})),
       closedOn, analysisImg:ai||null, exitImg:ei||null, updatedAt:Date.now(),
     };
     if(editId){ const cur=trades.find(x=>x.id===editId); data.createdAt=cur?cur.createdAt:Date.now(); await tradesCol.doc(editId).set(data); }
@@ -875,7 +889,7 @@ function openDetail(id){
   const ai=$('d-analysis-img'); ai.innerHTML=''; ai.appendChild(imgBlock(t.analysisImg,"Capture de l'analyse"));
   const ei=$('d-exit-img'); ei.innerHTML=''; ei.appendChild(imgBlock(t.exitImg,'Capture de la sortie'));
   const hasConf=(t.confirmations&&t.confirmations.length); $('sec-conf-d').style.display=hasConf?'':'none'; if(hasConf) dChecks($('d-confs'),t.confirmations);
-  dChecks($('d-checks'),t.disciplines);
+  dChecks($('d-checks'),t.disciplines); renderDetailScore(t.disciplines);
   $('btn-delete').textContent='Supprimer';
   showView('detail');
 }
@@ -1199,7 +1213,7 @@ document.querySelectorAll('#seg-closed button').forEach(b=>b.addEventListener('c
 document.querySelectorAll('.manage-toggle').forEach(b=>b.addEventListener('click',()=>openManage(b.dataset.kind)));
 document.querySelectorAll('.add-btn').forEach(b=>b.addEventListener('click',()=>addItem(b.dataset.kind)));
 document.querySelectorAll('.done-btn').forEach(b=>b.addEventListener('click',()=>closeManage(b.dataset.kind)));
-['conf','disc','plan'].forEach(k=>$('add-'+k).addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addItem(k); } }));
+['conf','plan'].forEach(k=>$('add-'+k).addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); addItem(k); } }));
 $('plan-text').addEventListener('input',e=>{ planText=e.target.value; $('plan-cancel').hidden=!planText.trim(); clearTimeout(planSaveT); planSaveT=setTimeout(saveConfig,700); });
 $('plan-save').addEventListener('click',()=>{ planText=$('plan-text').value; clearTimeout(planSaveT); saveConfig(); showPlanView(); toast('Plan enregistré'); });
 $('plan-edit-btn').addEventListener('click',()=>{ showPlanEdit(); $('plan-text').focus(); });
@@ -1295,9 +1309,9 @@ async function init(){
     capital=(data&&typeof data.capital==='number'&&data.capital>0)?data.capital:0;
     if(!views.dashboard.hidden) renderDashboard();
     if(!editingLists){
-      lists.disc=Array.isArray(data&&data.disciplines)?data.disciplines:[...DEFAULT_DISC];
       lists.conf=Array.isArray(data&&data.confirmations)?data.confirmations:[];
-      lists.plan=Array.isArray(data&&data.planChecklist)?data.planChecklist:[];
+      lists.plan=(Array.isArray(data&&data.planChecklist)&&data.planChecklist.length)?data.planChecklist
+                :(Array.isArray(data&&data.disciplines)&&data.disciplines.length)?data.disciplines:[...DEFAULT_PLAN];
       checked.plan=new Set(Array.isArray(data&&data.planDone)?data.planDone:[]);
       planText=(data&&typeof data.plan==='string')?data.plan:'';
       if(!views.form.hidden){ renderChecks('conf'); renderChecks('disc'); }
