@@ -244,16 +244,23 @@
   .alert-row .st{font-size:13.5px;color:var(--muted);}
   .alert-row .st b{color:var(--green);}
   .agenda{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin-bottom:8px;}
-  .imp-filter{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:12px;}
-  .imp-filter button{flex:1;font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:7px 6px;cursor:pointer;}
-  .imp-filter button.on{background:var(--gold-soft);color:var(--gold);}
-  .cur-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 7px;}
-  .cur-head>span:first-child{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;}
+  .agenda-actions{display:flex;align-items:center;gap:14px;}
+  #cal-filter-btn{display:inline-flex;align-items:center;gap:5px;}
+  #cal-filter-btn.on{color:var(--txt);}
+  #cal-refresh{font-size:16px;}
+  .cal-active{font-size:12px;color:var(--muted);margin:0 2px 12px;line-height:1.5;}
+  .cal-active b{color:var(--gold);font-weight:700;}
+  .cal-panel{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;}
+  .cal-panel-grp{margin-bottom:14px;}
+  .cal-panel-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 9px;}
+  .cal-panel-head>span:first-child{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;}
   .cur-links{font-size:12px;color:var(--muted);}
-  .cur-links .link-btn{font-size:12px;}
-  .cur-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
-  .cur-chip{font-family:var(--body);font-size:12.5px;font-weight:700;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;transition:background .12s,color .12s,border-color .12s;}
-  .cur-chip.on{background:var(--gold-soft);color:var(--gold);border-color:transparent;}
+  .cur-links button{background:none;border:0;color:var(--gold);font-weight:600;font-size:12px;cursor:pointer;padding:2px;font-family:var(--body);}
+  .chip-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .chip-row button{display:inline-flex;align-items:center;gap:6px;font-family:var(--body);font-size:12.5px;font-weight:700;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;transition:background .12s,color .12s,border-color .12s;}
+  .chip-row button.on{background:var(--gold-soft);color:var(--gold);border-color:transparent;}
+  .cal-panel-foot{display:flex;gap:10px;}
+  .cal-panel-foot .btn{flex:1;}
   .cal-list{display:flex;flex-direction:column;}
   .cal-day{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px;}
   .cal-day:first-child{margin-top:0;}
@@ -525,18 +532,26 @@
     <div class="agenda" id="agenda">
       <div class="sec-head" style="margin-bottom:10px;">
         <span class="group-label" style="margin-bottom:0;">Agenda éco · Forex Factory</span>
-        <button type="button" id="cal-refresh" class="link-btn">↻ Actualiser</button>
+        <div class="agenda-actions">
+          <button type="button" id="cal-filter-btn" class="link-btn"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg> Filtrer</button>
+          <button type="button" id="cal-refresh" class="link-btn" title="Actualiser" aria-label="Actualiser">↻</button>
+        </div>
       </div>
-      <div class="imp-filter" id="imp-filter" role="group" aria-label="Filtre d'impact">
-        <button type="button" data-imp="High" class="on">Fort</button>
-        <button type="button" data-imp="Medium">+ Moyen</button>
-        <button type="button" data-imp="all">Tout</button>
+      <div id="cal-active" class="cal-active"></div>
+      <div id="cal-panel" class="cal-panel" hidden>
+        <div class="cal-panel-grp">
+          <div class="cal-panel-head"><span>Impact</span><span class="cur-links"><button type="button" id="imp-all">tout</button> · <button type="button" id="imp-none">aucun</button></span></div>
+          <div id="imp-sel" class="chip-row" role="group" aria-label="Filtre d'impact"></div>
+        </div>
+        <div class="cal-panel-grp">
+          <div class="cal-panel-head"><span>Devises</span><span class="cur-links"><button type="button" id="cur-all">toutes</button> · <button type="button" id="cur-none">aucune</button></span></div>
+          <div id="cur-filter" class="chip-row" role="group" aria-label="Filtre de devise"></div>
+        </div>
+        <div class="cal-panel-foot">
+          <button type="button" id="cal-cancel" class="btn btn-ghost" style="justify-content:center;">Annuler</button>
+          <button type="button" id="cal-apply" class="btn btn-gold" style="justify-content:center;">Valider</button>
+        </div>
       </div>
-      <div class="cur-head">
-        <span>Devises</span>
-        <span class="cur-links"><button type="button" id="cur-all" class="link-btn">toutes</button> · <button type="button" id="cur-none" class="link-btn">aucune</button></span>
-      </div>
-      <div id="cur-filter" class="cur-filter" role="group" aria-label="Filtre de devise"></div>
       <div id="cal-list" class="cal-list"></div>
       <div id="cal-status" class="cal-status"></div>
     </div>
@@ -1105,10 +1120,13 @@ function checkAnnouncements(){
 // ===== AGENDA ÉCO (Forex Factory, mirroré par GitHub Actions) =====
 let calEvents=[], calFetched=null, calLoaded=false, calLoading=false;
 const CURRENCIES=['USD','EUR','GBP','JPY','AUD','CAD','CHF','NZD','CNY'];
-let calFilter=(function(){ try{ return localStorage.getItem('carnet.cal.imp')||'High'; }catch(e){ return 'High'; } })();
-let calCurr=(function(){ try{ const s=JSON.parse(localStorage.getItem('carnet.cal.curr')||'null'); return new Set(Array.isArray(s)?s:CURRENCIES); }catch(e){ return new Set(CURRENCIES); } })();
-function saveCalPrefs(){ try{ localStorage.setItem('carnet.cal.imp',calFilter); localStorage.setItem('carnet.cal.curr',JSON.stringify([...calCurr])); }catch(e){} }
-function impRank(i){ return i==='High'?3 : i==='Medium'?2 : i==='Low'?1 : 0; }
+const IMPACTS=[['High','Fort','high'],['Medium','Moyen','med'],['Low','Faible','low']];
+function loadSet(key,def){ try{ const s=JSON.parse(localStorage.getItem(key)||'null'); return new Set(Array.isArray(s)?s:def); }catch(e){ return new Set(def); } }
+let calImp=loadSet('carnet.cal.imp2',['High','Medium']);
+let calCurr=loadSet('carnet.cal.curr',CURRENCIES);
+let tmpImp=null, tmpCurr=null;
+function saveCalPrefs(){ try{ localStorage.setItem('carnet.cal.imp2',JSON.stringify([...calImp])); localStorage.setItem('carnet.cal.curr',JSON.stringify([...calCurr])); }catch(e){} }
+function impLvl(i){ return i==='High'?'High':i==='Medium'?'Medium':'Low'; }
 async function loadCalendar(force){
   const st=$('cal-status');
   if((calLoaded && !force) || calLoading){ renderCalendar(); return; }
@@ -1124,11 +1142,10 @@ async function loadCalendar(force){
 function renderCalendar(){
   const box=$('cal-list'), st=$('cal-status'); box.innerHTML='';
   const now=Date.now()-3600000;
-  const min = calFilter==='High'?3 : calFilter==='Medium'?2 : 1;
   const evs=calEvents.map(e=>({e, ms:Date.parse(e.date)}))
-    .filter(x=>isFinite(x.ms) && x.ms>=now && impRank(x.e.impact)>=min && (!x.e.country || calCurr.has(x.e.country)))
-    .sort((a,b)=>a.ms-b.ms).slice(0,40);
-  if(!evs.length){ st.textContent = !calLoaded?'' : (calCurr.size?'Aucune annonce à venir pour ce filtre.':'Sélectionne au moins une devise ci-dessus.'); return; }
+    .filter(x=>isFinite(x.ms) && x.ms>=now && calImp.has(impLvl(x.e.impact)) && (!x.e.country || calCurr.has(x.e.country)))
+    .sort((a,b)=>a.ms-b.ms).slice(0,60);
+  if(!evs.length){ st.textContent = !calLoaded?'' : ((calImp.size&&calCurr.size)?'Aucune annonce à venir pour ce filtre.':'Choisis au moins un impact et une devise (bouton Filtrer).'); return; }
   let lastDay='';
   for(const {e,ms} of evs){ const d=new Date(ms); const dayKey=d.toDateString();
     if(dayKey!==lastDay){ lastDay=dayKey; const h=document.createElement('div'); h.className='cal-day'; h.textContent=cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})); box.appendChild(h); }
@@ -1227,17 +1244,35 @@ $('cap-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDef
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
   if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces'){ renderAnnonces(); loadCalendar(); } }));
 $('cal-refresh').addEventListener('click',()=>loadCalendar(true));
-document.querySelectorAll('#imp-filter button').forEach(b=>b.addEventListener('click',()=>{ calFilter=b.dataset.imp; document.querySelectorAll('#imp-filter button').forEach(x=>x.classList.toggle('on',x===b)); saveCalPrefs(); renderCalendar(); }));
-function setupCurFilter(){
-  document.querySelectorAll('#imp-filter button').forEach(b=>b.classList.toggle('on',b.dataset.imp===calFilter));
-  const box=$('cur-filter'); if(!box) return; box.innerHTML='';
-  CURRENCIES.forEach(c=>{ const b=document.createElement('button'); b.type='button'; b.className='cur-chip'+(calCurr.has(c)?' on':''); b.textContent=c; b.setAttribute('aria-pressed',calCurr.has(c)?'true':'false');
-    b.addEventListener('click',()=>{ if(calCurr.has(c)) calCurr.delete(c); else calCurr.add(c); b.classList.toggle('on',calCurr.has(c)); b.setAttribute('aria-pressed',calCurr.has(c)?'true':'false'); saveCalPrefs(); renderCalendar(); });
-    box.appendChild(b); });
+// panneau de filtre (impact + devises), validé par « Valider »
+function renderActiveFilters(){
+  const el=$('cal-active'); if(!el) return;
+  const impTxt = calImp.size===IMPACTS.length?'tous' : calImp.size===0?'aucun' : IMPACTS.filter(i=>calImp.has(i[0])).map(i=>i[1]).join(', ');
+  const curTxt = calCurr.size===CURRENCIES.length?'toutes' : calCurr.size===0?'aucune' : [...CURRENCIES].filter(c=>calCurr.has(c)).join(', ');
+  el.innerHTML = 'Impact : <b>'+impTxt+'</b> &nbsp;·&nbsp; Devises : <b>'+curTxt+'</b>';
 }
-$('cur-all').addEventListener('click',()=>{ calCurr=new Set(CURRENCIES); saveCalPrefs(); setupCurFilter(); renderCalendar(); });
-$('cur-none').addEventListener('click',()=>{ calCurr=new Set(); saveCalPrefs(); setupCurFilter(); renderCalendar(); });
-setupCurFilter();
+function buildChips(container, list, has, toggle){
+  container.innerHTML='';
+  list.forEach(([val,label,cls])=>{ const b=document.createElement('button'); b.type='button'; b.className=has(val)?'on':''; b.setAttribute('aria-pressed',has(val)?'true':'false');
+    if(cls){ const d=document.createElement('span'); d.className='imp-dot '+cls; b.appendChild(d); }
+    b.appendChild(document.createTextNode(label));
+    b.addEventListener('click',()=>{ toggle(val); b.classList.toggle('on',has(val)); b.setAttribute('aria-pressed',has(val)?'true':'false'); });
+    container.appendChild(b); });
+}
+function renderPanel(){
+  buildChips($('imp-sel'), IMPACTS, v=>tmpImp.has(v), v=>{ tmpImp.has(v)?tmpImp.delete(v):tmpImp.add(v); });
+  buildChips($('cur-filter'), CURRENCIES.map(c=>[c,c,null]), v=>tmpCurr.has(v), v=>{ tmpCurr.has(v)?tmpCurr.delete(v):tmpCurr.add(v); });
+}
+function openCalPanel(){ tmpImp=new Set(calImp); tmpCurr=new Set(calCurr); renderPanel(); $('cal-panel').hidden=false; $('cal-filter-btn').classList.add('on'); }
+function closeCalPanel(){ $('cal-panel').hidden=true; $('cal-filter-btn').classList.remove('on'); }
+$('cal-filter-btn').addEventListener('click',()=>{ if($('cal-panel').hidden) openCalPanel(); else closeCalPanel(); });
+$('cal-cancel').addEventListener('click',closeCalPanel);
+$('cal-apply').addEventListener('click',()=>{ calImp=new Set(tmpImp); calCurr=new Set(tmpCurr); saveCalPrefs(); closeCalPanel(); renderActiveFilters(); renderCalendar(); });
+$('imp-all').addEventListener('click',()=>{ tmpImp=new Set(IMPACTS.map(i=>i[0])); renderPanel(); });
+$('imp-none').addEventListener('click',()=>{ tmpImp=new Set(); renderPanel(); });
+$('cur-all').addEventListener('click',()=>{ tmpCurr=new Set(CURRENCIES); renderPanel(); });
+$('cur-none').addEventListener('click',()=>{ tmpCurr=new Set(); renderPanel(); });
+renderActiveFilters();
 document.querySelectorAll('#period button').forEach(b=>b.addEventListener('click',()=>{ period=b.dataset.p; periodOffset=0; document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b)); renderDashboard(); }));
 $('pnav-prev').addEventListener('click',()=>{ periodOffset--; renderDashboard(); });
 $('pnav-next').addEventListener('click',()=>{ if(periodOffset<0){ periodOffset++; renderDashboard(); } });
