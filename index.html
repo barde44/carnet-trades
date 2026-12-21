@@ -43,7 +43,7 @@
   .view[hidden]{display:none;}
 
   .btn{font-family:var(--body);font-size:15px;font-weight:600;border:1px solid var(--line-strong);
-    background:var(--surface-2);color:var(--text);border-radius:999px;padding:11px 18px;cursor:pointer;
+    background:var(--surface-2);color:var(--text);border-radius:999px;padding:11px 18px;cursor:pointer;white-space:nowrap;
     display:inline-flex;align-items:center;gap:8px;transition:transform .05s ease,background .15s ease,border-color .15s ease;}
   .btn:active{transform:scale(.98);}
   .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
@@ -61,7 +61,10 @@
   #topbar[hidden]{display:none;}
   .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px;}
   .brand{display:flex;align-items:center;gap:11px;min-width:0;}
+  .brand h1{overflow:hidden;text-overflow:ellipsis;}
   .brand-logo{width:40px;height:40px;border-radius:11px;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+  #btn-new{flex:none;align-self:center;}
+  @media(max-width:390px){ h1{font-size:22px;} #btn-new{padding:10px 15px;} }
   .nav{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin-bottom:22px;}
   .nav button{flex:1 1 0;font-family:var(--body);font-size:13px;font-weight:600;color:var(--muted);background:none;border:0;
     border-radius:999px;padding:9px 6px;cursor:pointer;white-space:nowrap;position:relative;}
@@ -82,6 +85,13 @@
   .rpill{font-family:var(--body);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:999px;white-space:nowrap;}
   .rpill.pos{color:var(--green);background:var(--green-soft);} .rpill.neg{color:var(--red);background:var(--red-soft);} .rpill.flat{color:var(--muted);background:var(--surface-2);}
   .week .chev{color:var(--faint);flex:none;}
+  .wk-dl{flex:none;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--surface-2);color:var(--gold);border-radius:9px;cursor:pointer;padding:0;}
+  .wk-dl:hover{border-color:var(--line-strong);background:#191b1e;}
+  .wk-dl:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .grp-toggle{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;margin-bottom:14px;}
+  .grp-toggle button{font-family:var(--body);font-size:12.5px;font-weight:600;color:var(--muted);background:none;border:0;border-radius:999px;padding:7px 16px;cursor:pointer;}
+  .grp-toggle button.on{background:var(--gold-soft);color:var(--gold);}
+  .grp-toggle button:focus-visible{outline:2px solid var(--gold);outline-offset:1px;}
 
   .trow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;color:var(--text);
     background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 13px;transition:background .15s,border-color .15s;}
@@ -375,6 +385,10 @@
   <!-- CARNET -->
   <section id="view-carnet" class="view">
     <div id="loading" class="loading">Connexion à ton carnet…</div>
+    <div class="grp-toggle" id="grp-toggle" role="group" aria-label="Regrouper par" style="display:none;">
+      <button type="button" data-g="week" class="on">Semaines</button>
+      <button type="button" data-g="month">Mois</button>
+    </div>
     <div id="weeks" class="list"></div>
     <button type="button" id="export-pdf" class="btn btn-ghost" hidden style="width:100%;justify-content:center;margin-top:4px;">📄 Télécharger l'historique (PDF)</button>
     <div id="empty" class="empty" hidden>
@@ -789,7 +803,8 @@ const cap=(s)=> s? s.charAt(0).toUpperCase()+s.slice(1) : s;
 
 // state
 let db=null, assets=null, tradesCol=null, cfgDoc=null, uid=null;
-let trades=[], detailId=null, editId=null, closedOn=null, period='all', periodOffset=0, openWeekKey=null;
+let trades=[], detailId=null, editId=null, closedOn=null, period='all', periodOffset=0, openWeekKey=null, openWeekMode='week';
+let carnetGroup=(()=>{ try{ const g=localStorage.getItem('carnet.group'); return g==='month'?'month':'week'; }catch(e){ return 'week'; } })();
 const pend={analysis:null,exit:null}, keep={analysis:null,exit:null};
 const lists={conf:[], plan:[...DEFAULT_PLAN]};
 const checked={disc:new Set(), conf:new Set(), plan:new Set()};
@@ -815,34 +830,50 @@ function chip(cls,txt){ const s=document.createElement('span'); s.className='chi
 
 // ===== CARNET =====
 function groupByWeek(arr){ const m=new Map(); for(const t of arr){ const k=mondayOf(t.createdAt); if(!m.has(k)) m.set(k,[]); m.get(k).push(t); } return [...m.entries()].sort((a,b)=>b[0]-a[0]); }
+function monthStartOf(ms){ const d=new Date(ms); return new Date(d.getFullYear(),d.getMonth(),1).getTime(); }
+function groupByMonth(arr){ const m=new Map(); for(const t of arr){ const k=monthStartOf(t.createdAt); if(!m.has(k)) m.set(k,[]); m.get(k).push(t); } return [...m.entries()].sort((a,b)=>b[0]-a[0]); }
+function monthLabel(ms){ const d=new Date(ms); const title=cap(d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})); const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); const range='1 – '+last+' '+d.toLocaleDateString('fr-FR',{month:'long'}); return {title, range}; }
+const DL_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/></svg>';
 function renderWeeks(){
   const box=$('weeks'), empty=$('empty');
   box.innerHTML=''; empty.hidden=trades.length>0;
   { const ep=$('export-pdf'); if(ep) ep.style.display=trades.length?'':'none'; }
+  { const gt=$('grp-toggle'); if(gt){ gt.style.display=trades.length?'inline-flex':'none'; gt.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.g===carnetGroup)); } }
   $('sub').textContent = trades.length? (trades.length+(trades.length>1?' trades':' trade')) : '';
-  for(const [monday,items] of groupByWeek(trades)){
-    const lbl=weekLabel(monday);
+  const month=carnetGroup==='month';
+  const groups=month?groupByMonth(trades):groupByWeek(trades);
+  for(const [key,items] of groups){
+    const lbl=month?monthLabel(key):weekLabel(key);
     let tp=0,sl=0,r=0; for(const t of items){ if(t.closedOn==='tp'){tp++;r+=parseRR(t.rr)||1;} else if(t.closedOn==='sl'){sl++;r-=1;} }
-    const btn=document.createElement('button'); btn.className='week'; btn.type='button';
-    btn.innerHTML='<span class="wk-body"><span class="wk-title"></span><span class="wk-meta"></span></span>'
-      +'<span class="rpill"></span>'
-      +'<span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></span>';
-    btn.querySelector('.wk-title').textContent=lbl.title;
-    const meta=btn.querySelector('.wk-meta');
+    const row=document.createElement('div'); row.className='week'; row.setAttribute('role','button'); row.tabIndex=0;
+    const body=document.createElement('span'); body.className='wk-body';
+    const tt=document.createElement('span'); tt.className='wk-title'; tt.textContent=lbl.title; body.appendChild(tt);
+    const meta=document.createElement('span'); meta.className='wk-meta';
     const c=document.createElement('span'); c.textContent=items.length+(items.length>1?' trades':' trade'); meta.appendChild(c);
     if(tp||sl){ const s=document.createElement('span'); s.textContent=tp+' TP · '+sl+' SL'; meta.appendChild(s); }
-    const pill=btn.querySelector('.rpill');
-    if(tp||sl){ pill.classList.add(r>0?'pos':r<0?'neg':'flat'); pill.textContent=fmtR(r); } else { pill.remove(); }
-    btn.addEventListener('click',()=>openWeek(monday));
-    box.appendChild(btn);
+    body.appendChild(meta); row.appendChild(body);
+    if(tp||sl){ const pill=document.createElement('span'); pill.className='rpill '+(r>0?'pos':r<0?'neg':'flat'); pill.textContent=fmtR(r); row.appendChild(pill); }
+    const dl=document.createElement('button'); dl.type='button'; dl.className='wk-dl'; dl.innerHTML=DL_SVG;
+    dl.title='Télécharger '+(month?'ce mois':'cette semaine')+' en PDF'; dl.setAttribute('aria-label',dl.title);
+    dl.addEventListener('click',(e)=>{ e.stopPropagation(); exportPdf(items, lbl.title); });
+    row.appendChild(dl);
+    const chev=document.createElement('span'); chev.className='chev'; chev.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>'; row.appendChild(chev);
+    const open=()=> month?openMonth(key):openWeek(key);
+    row.addEventListener('click',open);
+    row.addEventListener('keydown',(e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+    box.appendChild(row);
   }
 }
-function openWeek(monday){
-  openWeekKey=monday;
-  const items=trades.filter(t=>mondayOf(t.createdAt)===monday).sort((a,b)=>a.createdAt-b.createdAt);
+function openWeek(key){ openPeriod(key,'week'); }
+function openMonth(key){ openPeriod(key,'month'); }
+function periodMatch(key,mode){ return mode==='month'? (t=>monthStartOf(t.createdAt)===key) : (t=>mondayOf(t.createdAt)===key); }
+function openPeriod(key,mode){
+  openWeekKey=key; openWeekMode=mode;
+  const items=trades.filter(periodMatch(key,mode)).sort((a,b)=>a.createdAt-b.createdAt);
   if(!items.length){ showView('carnet'); return; }
-  const lbl=weekLabel(monday);
+  const lbl=mode==='month'?monthLabel(key):weekLabel(key);
   $('week-title').textContent=lbl.title; $('week-sub').textContent=lbl.range;
+  $('back-week').textContent=mode==='month'?'‹ Tous les mois':'‹ Toutes les semaines';
   const box=$('week-list'); box.innerHTML='';
   for(const t of items){
     const d=new Date(t.createdAt);
@@ -1386,16 +1417,17 @@ function closeCalDetail(){ const bg=$('cal-detail'); bg.classList.remove('show')
 
 // ===== export PDF de l'historique =====
 function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function buildPrintReport(){
-  const rep=$('print-report'); const hasRisk=trades.some(t=>parseFloat(t.riskUsd)>0);
-  const closed=trades.filter(t=>t.closedOn==='tp'||t.closedOn==='sl');
+function buildPrintReport(list, heading){
+  const rep=$('print-report'); const data=(list&&list.length)?list:trades;
+  const hasRisk=data.some(t=>parseFloat(t.riskUsd)>0);
+  const closed=data.filter(t=>t.closedOn==='tp'||t.closedOn==='sl');
   const tp=closed.filter(t=>t.closedOn==='tp').length, sl=closed.filter(t=>t.closedOn==='sl').length;
   const wr=closed.length?Math.round(tp/closed.length*100):0;
   let totR=0; for(const t of closed){ const r=tradeR(t); if(r!=null) totR+=r; }
-  const totUsd=tradesPnl();
+  let totUsd=0; for(const t of data) totUsd+=tradePnlUsd(t);
   // regroupe par semaine
   const byWeek=new Map();
-  for(const t of trades){ const k=mondayOf(t.createdAt); if(!byWeek.has(k)) byWeek.set(k,[]); byWeek.get(k).push(t); }
+  for(const t of data){ const k=mondayOf(t.createdAt); if(!byWeek.has(k)) byWeek.set(k,[]); byWeek.get(k).push(t); }
   const weeks=[...byWeek.keys()].sort((a,b)=>b-a);
   const S={ wrap:'max-width:720px;margin:0 auto;padding:28px 30px;color:#111;background:#fff;',
     h1:'font-size:24px;margin:0;letter-spacing:.01em;', sub:'font-size:12px;color:#555;margin:4px 0 0;',
@@ -1404,15 +1436,15 @@ function buildPrintReport(){
     tbl:'width:100%;border-collapse:collapse;font-size:12px;', th:'text-align:left;border-bottom:1px solid #999;padding:5px 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:#555;',
     td:'border-bottom:1px solid #e2e2e2;padding:6px;vertical-align:top;' };
   let h='<div style="'+S.wrap+'">';
-  h+='<h1 style="'+S.h1+'">Carnet de trades — Historique</h1>';
-  h+='<p style="'+S.sub+'">Édité le '+fmtDate(Date.now())+' · '+trades.length+' trade'+(trades.length>1?'s':'')+'</p>';
+  h+='<h1 style="'+S.h1+'">Carnet de trades — '+(heading?escH(heading):'Historique')+'</h1>';
+  h+='<p style="'+S.sub+'">Édité le '+fmtDate(Date.now())+' · '+data.length+' trade'+(data.length>1?'s':'')+'</p>';
   h+='<div style="margin:16px 0 4px;">';
   h+='<span style="'+S.stat+'">Clôturés <span style="'+S.sb+'">'+closed.length+'</span></span>';
   h+='<span style="'+S.stat+'">Réussite <span style="'+S.sb+'">'+wr+'%</span></span>';
   h+='<span style="'+S.stat+'">TP / SL <span style="'+S.sb+'">'+tp+' / '+sl+'</span></span>';
   h+='<span style="'+S.stat+'">Total R <span style="'+S.sb+'">'+(totR>0?'+':'')+ (Math.round(totR*10)/10) +'R</span></span>';
   if(hasRisk) h+='<span style="'+S.stat+'">Résultat <span style="'+S.sb+'">'+(totUsd>0?'+':totUsd<0?'−':'')+fmtMoney(Math.abs(totUsd))+'</span></span>';
-  if(capMoves.length) h+='<span style="'+S.stat+'">Solde <span style="'+S.sb+'">'+fmtMoney(capitalBase()+totUsd)+'</span></span>';
+  if(!heading && capMoves.length) h+='<span style="'+S.stat+'">Solde <span style="'+S.sb+'">'+fmtMoney(capitalBase()+tradesPnl())+'</span></span>';
   h+='</div>';
   for(const wk of weeks){
     const items=byWeek.get(wk).slice().sort((a,b)=>a.createdAt-b.createdAt);
@@ -1440,10 +1472,11 @@ function buildPrintReport(){
   h+='<p style="'+S.sub+';margin-top:26px;text-align:center;">Généré par Carnet de trades</p></div>';
   rep.innerHTML=h;
 }
-function exportPdf(){
-  if(!trades.length){ toast('Aucun trade à exporter pour l’instant.'); return; }
-  buildPrintReport();
-  const prev=document.title; document.title='Carnet de trades — Historique';
+function exportPdf(list, name){
+  const data=(list&&list.length)?list:trades;
+  if(!data.length){ toast('Aucun trade à exporter pour l’instant.'); return; }
+  buildPrintReport((list&&list.length)?list:null, name||null);
+  const prev=document.title; document.title='Carnet de trades'+(name?' — '+name:' — Historique');
   setTimeout(()=>{ try{ window.print(); }catch(e){ toast('Impression indisponible ici.'); } setTimeout(()=>{ document.title=prev; },500); }, 60);
 }
 
@@ -1453,7 +1486,7 @@ function refresh(){
   if(currentView==='dashboard') renderDashboard();
   else if(currentView==='annonces') renderAnnonces();
   else if(currentView==='checklist') renderChecklist();
-  else if(currentView==='week' && openWeekKey!=null){ if(trades.some(t=>mondayOf(t.createdAt)===openWeekKey)) openWeek(openWeekKey); else showView('carnet'); }
+  else if(currentView==='week' && openWeekKey!=null){ if(trades.some(periodMatch(openWeekKey,openWeekMode))) openPeriod(openWeekKey,openWeekMode); else showView('carnet'); }
   else if(currentView==='detail' && detailId){ if(trades.some(t=>t.id===detailId)) openDetail(detailId); else showView('carnet'); }
   updateAnnBadge();
 }
@@ -1462,7 +1495,7 @@ function refresh(){
 $('btn-new').addEventListener('click',()=>{ resetForm(); showView('form'); });
 $('back-form').addEventListener('click',()=>showView(editId?'detail':'carnet'));
 $('back-week').addEventListener('click',()=>showView('carnet'));
-$('back-detail').addEventListener('click',()=>{ if(openWeekKey!=null && trades.some(t=>t.id===detailId && mondayOf(t.createdAt)===openWeekKey)) openWeek(openWeekKey); else showView('carnet'); });
+$('back-detail').addEventListener('click',()=>{ const pm=periodMatch(openWeekKey,openWeekMode); if(openWeekKey!=null && trades.some(t=>t.id===detailId && pm(t))) openPeriod(openWeekKey,openWeekMode); else showView('carnet'); });
 $('btn-save').addEventListener('click',save);
 $('btn-edit').addEventListener('click',()=>{ const t=trades.find(x=>x.id===detailId); if(t) fillForm(t); showView('form'); });
 $('btn-delete').addEventListener('click',()=>{ const b=$('btn-delete'); if(b.textContent==='Confirmer ?') del(); else { b.textContent='Confirmer ?'; setTimeout(()=>{ if(b&&!b.disabled) b.textContent='Supprimer'; },3000); } });
@@ -1536,7 +1569,8 @@ $('det-track').addEventListener('click',()=>{ if(!detTrack) return; const {nm,ms
   closeCalDetail(); renderCalendar(); if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge(); });
 document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && $('cal-detail').classList.contains('show')) closeCalDetail(); });
 // export PDF
-$('export-pdf').addEventListener('click',exportPdf);
+$('export-pdf').addEventListener('click',()=>exportPdf());
+document.querySelectorAll('#grp-toggle button').forEach(b=>b.addEventListener('click',()=>{ carnetGroup=b.dataset.g; try{ localStorage.setItem('carnet.group',carnetGroup); }catch(e){} renderWeeks(); }));
 // panneau de filtre (impact + devises), validé par « Valider »
 function renderActiveFilters(){
   const el=$('cal-active'); if(!el) return;
