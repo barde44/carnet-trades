@@ -122,6 +122,28 @@
   .cap-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:13px;color:var(--muted);}
   .cap-delta.pos{color:var(--green);} .cap-delta.neg{color:var(--red);}
   .cap-editor label{display:block;font-size:13px;font-weight:600;color:var(--muted);}
+  .cap-actions{display:flex;gap:8px;margin-top:14px;}
+  .cap-actions .btn{flex:1;justify-content:center;padding:9px 10px;font-size:13.5px;}
+  .cap-hist-toggle{margin-top:12px;}
+  .cap-hist{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;}
+  .cap-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:14px;}
+  .cap-sum>div{display:flex;flex-direction:column;gap:2px;}
+  .cap-sum span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
+  .cap-sum b{font-size:15px;color:var(--text);font-weight:700;}
+  .cap-sum b.pos{color:var(--green);} .cap-sum b.neg{color:var(--red);}
+  .cap-moves{display:flex;flex-direction:column;}
+  .cap-move{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px;}
+  .cap-move:first-child{border-top:0;}
+  .cap-move .mv-ic{flex:none;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;line-height:1;}
+  .cap-move .mv-ic.dep{background:rgba(74,192,122,.14);color:var(--green);}
+  .cap-move .mv-ic.wd{background:rgba(217,96,74,.14);color:var(--red);}
+  .cap-move .mv-main{flex:1;min-width:0;}
+  .cap-move .mv-lbl{color:var(--text);font-weight:600;}
+  .cap-move .mv-date{color:var(--muted);font-size:12px;}
+  .cap-move .mv-amt{font-weight:700;font-variant-numeric:tabular-nums;}
+  .cap-move .mv-amt.pos{color:var(--green);} .cap-move .mv-amt.neg{color:var(--red);}
+  .cap-move .mv-del{flex:none;background:none;border:0;color:var(--faint);cursor:pointer;font-size:15px;padding:4px;line-height:1;}
+  .cap-move .mv-del:hover{color:var(--red);}
 
   .drop{display:block;border:1px dashed var(--line-strong);border-radius:12px;padding:16px;text-align:center;color:var(--muted);
     cursor:pointer;background:var(--surface);font-size:14px;transition:border-color .15s;}
@@ -246,7 +268,7 @@
   .ann .ann-name{font-family:var(--display);font-size:16px;font-weight:600;color:var(--text);}
   .ann .ann-when{color:var(--muted);font-size:12.5px;margin-top:2px;}
   .ann .ann-rel{font-weight:700;font-size:12.5px;color:var(--gold);white-space:nowrap;}
-  .ann .ann-ic{flex:none;width:34px;height:34px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:9px;cursor:pointer;font-size:15px;}
+  .ann .ann-ic{flex:none;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;line-height:1;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:9px;cursor:pointer;font-size:15px;}
   .ann .ann-ic:hover{color:var(--text);border-color:var(--line-strong);}
   .ann .ann-ic.del:hover{color:var(--red);border-color:rgba(217,96,74,.5);}
   .alert-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:18px;}
@@ -281,7 +303,7 @@
   .imp-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--muted);}
   .imp-dot.high{background:#D9604A;} .imp-dot.med{background:#D8A24A;} .imp-dot.low{background:rgba(255,255,255,.3);}
   .cal-meta{font-size:11.5px;color:var(--muted);margin-top:2px;}
-  .cal-add{flex:none;width:34px;height:34px;border:1px solid var(--line);background:var(--surface-2);color:var(--gold);border-radius:9px;font-size:17px;cursor:pointer;}
+  .cal-add{flex:none;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;line-height:1;border:1px solid var(--line);background:var(--surface-2);color:var(--gold);border-radius:9px;font-size:17px;cursor:pointer;}
   .cal-add:hover{border-color:var(--line-strong);}
   .cal-add.on{color:var(--green);border-color:rgba(74,192,122,.4);cursor:default;}
   .cal-status{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;}
@@ -436,19 +458,23 @@
     <div class="cap-card" id="cap-card" hidden>
       <div class="cap-top">
         <div><div class="cap-k">Solde actuel</div><div class="cap-bal" id="cap-balance">—</div></div>
-        <button type="button" id="cap-edit" class="link-btn" aria-label="Modifier le capital">✎ Modifier</button>
       </div>
       <div class="cap-meta" id="cap-meta"></div>
+      <div class="cap-actions">
+        <button type="button" id="cap-deposit" class="btn btn-ghost">＋ Dépôt</button>
+        <button type="button" id="cap-withdraw" class="btn btn-ghost">− Retrait</button>
+      </div>
+      <button type="button" id="cap-hist-toggle" class="link-btn cap-hist-toggle">Voir l'historique</button>
+      <div class="cap-hist" id="cap-hist" hidden></div>
     </div>
     <button type="button" id="cap-add" class="btn btn-ghost btn-block" style="margin-bottom:16px;" hidden>＋ Ajouter mon capital de départ</button>
     <div class="cap-editor card" id="cap-editor" hidden style="margin-bottom:16px;">
-      <label for="cap-input">Capital de départ ($)</label>
+      <label for="cap-input" id="cap-ed-label">Montant du dépôt ($)</label>
       <div style="display:flex;gap:8px;margin-top:6px;">
         <input type="text" id="cap-input" inputmode="decimal" placeholder="Ex. 100" style="flex:1;" />
         <button type="button" id="cap-save" class="btn btn-gold" style="flex:none;">OK</button>
       </div>
       <div style="display:flex;align-items:center;margin-top:10px;">
-        <button type="button" id="cap-clear" class="link-btn">Retirer le capital</button>
         <button type="button" id="cap-cancel" class="link-btn" style="margin-left:auto;">Annuler</button>
       </div>
     </div>
@@ -700,7 +726,7 @@ const lists={conf:[], plan:[...DEFAULT_PLAN]};
 const checked={disc:new Set(), conf:new Set(), plan:new Set()};
 const manageMode={disc:false, conf:false, plan:false};
 let editingLists=false, planText='', announcements=[], morningShown=false;
-let capital=0, capEditing=false;
+let capMoves=[], capEditing=false, capMode='deposit', capHistOpen=false;
 const getList=(k)=> k==='disc'?lists.plan:lists[k];
 
 // dates & R
@@ -814,7 +840,7 @@ function closeManage(kind){ syncLabels(kind); manageMode[kind]=false; editingLis
 function saveConfig(){ if(!cfgDoc) return; cfgDoc.set({
   confirmations:lists.conf,
   plan:planText, planChecklist:lists.plan, planDone:[...checked.plan],
-  announcements:announcements, capital:capital
+  announcements:announcements, capMoves:capMoves, capital:capitalBase()
 }).catch(()=>{}); }
 
 // ===== FORMULAIRE =====
@@ -947,22 +973,54 @@ function fmtMoney(v){ const neg=v<0; v=Math.abs(v); const n=Math.round(v*100)/10
   return (neg?'−':'')+'$'+s; }
 function tradePnlUsd(t){ const r=parseFloat(t&&t.riskUsd); if(!isFinite(r)||r<=0) return 0;
   if(t.closedOn==='tp') return r*(parseRR(t.rr)||1); if(t.closedOn==='sl') return -r; return 0; }
+function capDeposited(){ return capMoves.reduce((s,m)=>s+(m.type==='deposit'?m.amount:0),0); }
+function capWithdrawn(){ return capMoves.reduce((s,m)=>s+(m.type==='withdraw'?m.amount:0),0); }
+function capitalBase(){ return capDeposited()-capWithdrawn(); }
+function tradesPnl(){ let p=0; for(const t of trades) p+=tradePnlUsd(t); return p; }
 function renderCapital(){
   const card=$('cap-card'), add=$('cap-add'), ed=$('cap-editor');
   if(capEditing){ card.hidden=true; add.hidden=true; ed.hidden=false; return; }
   ed.hidden=true;
-  if(!(capital>0)){ card.hidden=true; add.hidden=false; return; }
+  if(!capMoves.length){ card.hidden=true; add.hidden=false; return; }
   add.hidden=true; card.hidden=false;
-  let pnl=0; for(const t of trades) pnl+=tradePnlUsd(t);
-  const bal=capital+pnl, pct=capital>0?(pnl/capital*100):0, sign=pnl>0?'+':pnl<0?'−':'';
+  const base=capitalBase(), pnl=tradesPnl();
+  const bal=base+pnl, pct=base>0?(pnl/base*100):0, sign=pnl>0?'+':pnl<0?'−':'';
   $('cap-balance').textContent=fmtMoney(bal);
   const meta=$('cap-meta'); meta.innerHTML='';
-  const a=document.createElement('span'); a.textContent='Départ '+fmtMoney(capital); meta.appendChild(a);
   const b=document.createElement('span'); b.className='cap-delta '+(pnl>0?'pos':pnl<0?'neg':'');
-  b.textContent=sign+fmtMoney(Math.abs(pnl))+' ('+sign+Math.abs(pct).toFixed(1)+'%)'; meta.appendChild(b);
+  b.textContent='Trades '+sign+fmtMoney(Math.abs(pnl))+(base>0?' ('+sign+Math.abs(pct).toFixed(1)+'%)':''); meta.appendChild(b);
   if(period!=='all'){ let pp=0; for(const t of periodTrades()) pp+=tradePnlUsd(t);
     const sg=pp>0?'+':pp<0?'−':''; const c=document.createElement('span'); c.className='cap-delta '+(pp>0?'pos':pp<0?'neg':'');
     c.textContent='Période : '+sg+fmtMoney(Math.abs(pp)); meta.appendChild(c); }
+  renderCapHist(pnl);
+}
+function renderCapHist(pnl){
+  const tg=$('cap-hist-toggle'), box=$('cap-hist');
+  tg.textContent=capHistOpen?"Masquer l'historique":"Voir l'historique";
+  box.hidden=!capHistOpen; if(!capHistOpen){ box.innerHTML=''; return; }
+  const dep=capDeposited(), wd=capWithdrawn(), bal=dep-wd+pnl;
+  box.innerHTML='';
+  const sum=document.createElement('div'); sum.className='cap-sum';
+  const cell=(lbl,val,cls)=>{ const d=document.createElement('div'); const s=document.createElement('span'); s.textContent=lbl; const bb=document.createElement('b'); if(cls) bb.className=cls; bb.textContent=val; d.appendChild(s); d.appendChild(bb); return d; };
+  sum.appendChild(cell('Déposé', fmtMoney(dep)));
+  sum.appendChild(cell('Retiré', wd>0?'−'+fmtMoney(wd):fmtMoney(0)));
+  sum.appendChild(cell('Gains trades',(pnl>0?'+':pnl<0?'−':'')+fmtMoney(Math.abs(pnl)), pnl>0?'pos':pnl<0?'neg':''));
+  sum.appendChild(cell('Solde', fmtMoney(bal)));
+  box.appendChild(sum);
+  const list=document.createElement('div'); list.className='cap-moves';
+  const sorted=[...capMoves].sort((a,b)=>(b.at||0)-(a.at||0));
+  for(const m of sorted){ const row=document.createElement('div'); row.className='cap-move';
+    const ic=document.createElement('span'); ic.className='mv-ic '+(m.type==='deposit'?'dep':'wd'); ic.textContent=m.type==='deposit'?'+':'−';
+    const main=document.createElement('div'); main.className='mv-main';
+    const l=document.createElement('div'); l.className='mv-lbl'; l.textContent=m.type==='deposit'?'Dépôt':'Retrait';
+    const dt=document.createElement('div'); dt.className='mv-date'; dt.textContent=m.at?fmtDate(m.at):'';
+    main.appendChild(l); main.appendChild(dt);
+    const amt=document.createElement('span'); amt.className='mv-amt '+(m.type==='deposit'?'pos':'neg'); amt.textContent=(m.type==='deposit'?'+':'−')+fmtMoney(m.amount);
+    const del=document.createElement('button'); del.className='mv-del'; del.type='button'; del.textContent='✕'; del.title='Supprimer ce mouvement';
+    del.addEventListener('click',()=>{ const idx=capMoves.indexOf(m); if(idx>=0){ capMoves.splice(idx,1); saveConfig(); renderDashboard(); } });
+    row.appendChild(ic); row.appendChild(main); row.appendChild(amt); row.appendChild(del); list.appendChild(row);
+  }
+  box.appendChild(list);
 }
 function renderDashboard(){
   renderCapital();
@@ -1247,13 +1305,20 @@ $('alert-enable').addEventListener('click',()=>{ if('Notification' in window) No
     else if(e.key==='Escape'){ close(); } });
   inp.addEventListener('blur',()=>setTimeout(close,130));
 })();
-// capital de départ (optionnel)
-function openCapEditor(){ capEditing=true; $('cap-input').value=capital>0?String(capital):''; renderCapital(); $('cap-input').focus(); }
-$('cap-add').addEventListener('click',openCapEditor);
-$('cap-edit').addEventListener('click',openCapEditor);
+// capital : dépôts & retraits (optionnel)
+function openCapEditor(mode){ capMode=(mode==='withdraw')?'withdraw':'deposit'; capEditing=true;
+  $('cap-ed-label').textContent=(capMode==='withdraw'?'Montant du retrait ($)':'Montant du dépôt ($)');
+  $('cap-input').value=''; renderCapital(); $('cap-input').focus(); }
+$('cap-add').addEventListener('click',()=>openCapEditor('deposit'));
+$('cap-deposit').addEventListener('click',()=>openCapEditor('deposit'));
+$('cap-withdraw').addEventListener('click',()=>openCapEditor('withdraw'));
 $('cap-cancel').addEventListener('click',()=>{ capEditing=false; renderCapital(); });
-$('cap-save').addEventListener('click',()=>{ const v=parseFloat($('cap-input').value.replace(',','.')); capital=(isFinite(v)&&v>0)?v:0; capEditing=false; saveConfig(); renderDashboard(); });
-$('cap-clear').addEventListener('click',()=>{ capital=0; capEditing=false; saveConfig(); renderDashboard(); });
+$('cap-hist-toggle').addEventListener('click',()=>{ capHistOpen=!capHistOpen; renderCapital(); });
+$('cap-save').addEventListener('click',()=>{ const v=parseFloat($('cap-input').value.replace(',','.'));
+  if(!(isFinite(v)&&v>0)){ $('cap-input').focus(); return; }
+  if(capMode==='withdraw'){ const avail=capitalBase()+tradesPnl();
+    if(v>avail+1e-9){ toast('Retrait supérieur au solde ('+fmtMoney(avail)+')'); $('cap-input').focus(); return; } }
+  capMoves.push({type:capMode, amount:Math.round(v*100)/100, at:Date.now()}); capEditing=false; saveConfig(); renderDashboard(); });
 $('cap-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('cap-save').click(); } });
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
   if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces'){ renderAnnonces(); loadCalendar(); } }));
@@ -1306,7 +1371,9 @@ async function init(){
   cfgDoc.onSnapshot(snap=>{
     const data=snap.exists?snap.data():null;
     announcements=Array.isArray(data&&data.announcements)?data.announcements:[];
-    capital=(data&&typeof data.capital==='number'&&data.capital>0)?data.capital:0;
+    { let cm=Array.isArray(data&&data.capMoves)?data.capMoves:null;
+      if(!cm){ const c=(data&&typeof data.capital==='number'&&data.capital>0)?data.capital:0; cm=c>0?[{type:'deposit',amount:c,at:(data&&data.capAt)||Date.now()}]:[]; }
+      capMoves=cm.filter(m=>m&&(m.type==='deposit'||m.type==='withdraw')&&isFinite(m.amount)&&m.amount>0); }
     if(!views.dashboard.hidden) renderDashboard();
     if(!editingLists){
       lists.conf=Array.isArray(data&&data.confirmations)?data.confirmations:[];
