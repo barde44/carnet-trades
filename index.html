@@ -134,6 +134,11 @@
   .cap-editor label{display:block;font-size:13px;font-weight:600;color:var(--muted);}
   .cap-actions{display:flex;gap:8px;margin-top:14px;}
   .cap-actions .btn{flex:1;justify-content:center;padding:9px 10px;font-size:13.5px;}
+  .cap-note{font-size:11.5px;color:var(--muted);line-height:1.5;margin:13px 0 0;}
+  .cap-note b{color:var(--text);font-weight:700;}
+  .wk-ann-list{margin-top:7px;display:flex;flex-direction:column;gap:3px;}
+  .wk-ann-line{color:var(--muted);font-size:12.5px;line-height:1.45;}
+  .wk-ann-line.past{opacity:.5;}
   .cap-hist-toggle{margin-top:12px;}
   .cap-hist{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;}
   .cap-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:14px;}
@@ -391,7 +396,6 @@
       <button type="button" data-g="year">Année</button>
     </div>
     <div id="weeks" class="list"></div>
-    <button type="button" id="export-pdf" class="btn btn-ghost" hidden style="width:100%;justify-content:center;margin-top:4px;">📄 Télécharger l'historique (PDF)</button>
     <div id="empty" class="empty" hidden>
       <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       <h2>Aucun trade pour l'instant</h2>
@@ -512,7 +516,7 @@
 
   <!-- TABLEAU DE BORD -->
   <section id="view-dashboard" class="view" hidden>
-    <div class="cap-card" id="cap-card" hidden>
+    <div class="cap-card" id="cap-card">
       <div class="cap-top">
         <div><div class="cap-k">Solde actuel</div><div class="cap-bal" id="cap-balance">—</div></div>
       </div>
@@ -521,10 +525,10 @@
         <button type="button" id="cap-deposit" class="btn btn-ghost">＋ Dépôt</button>
         <button type="button" id="cap-withdraw" class="btn btn-ghost">− Retrait</button>
       </div>
+      <p class="cap-note" id="cap-note">💡 Montant <b>virtuel</b> : le reflet du capital que tu utilises pour trader, juste pour suivre ta progression. Aucun argent réel n'est déposé — c'est totalement optionnel.</p>
       <button type="button" id="cap-hist-toggle" class="link-btn cap-hist-toggle">Voir l'historique</button>
       <div class="cap-hist" id="cap-hist" hidden></div>
     </div>
-    <button type="button" id="cap-add" class="btn btn-ghost btn-block" style="margin-bottom:16px;" hidden>＋ Ajouter mon capital de départ</button>
     <div class="cap-editor card" id="cap-editor" hidden style="margin-bottom:16px;">
       <label for="cap-input" id="cap-ed-label">Montant du dépôt ($)</label>
       <div style="display:flex;gap:8px;margin-top:6px;">
@@ -804,7 +808,6 @@ const DL_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke
 function renderWeeks(){
   const box=$('weeks'), empty=$('empty');
   box.innerHTML=''; empty.hidden=trades.length>0;
-  { const ep=$('export-pdf'); if(ep) ep.style.display=trades.length?'':'none'; }
   { const gt=$('grp-toggle'); if(gt){ gt.style.display=trades.length?'inline-flex':'none'; gt.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.g===carnetGroup)); } }
   $('sub').textContent = trades.length? (trades.length+(trades.length>1?' trades':' trade')) : '';
   const mode=carnetGroup;
@@ -1046,15 +1049,22 @@ function capWithdrawn(){ return capMoves.reduce((s,m)=>s+(m.type==='withdraw'?m.
 function capitalBase(){ return capDeposited()-capWithdrawn(); }
 function tradesPnl(){ let p=0; for(const t of trades) p+=tradePnlUsd(t); return p; }
 function renderCapital(){
-  const card=$('cap-card'), add=$('cap-add'), ed=$('cap-editor');
-  if(capEditing){ card.hidden=true; add.hidden=true; ed.hidden=false; return; }
-  ed.hidden=true;
-  if(!capMoves.length){ card.hidden=true; add.hidden=false; return; }
-  add.hidden=true; card.hidden=false;
+  const card=$('cap-card'), ed=$('cap-editor');
+  if(capEditing){ card.hidden=true; ed.hidden=false; return; }
+  ed.hidden=true; card.hidden=false;
+  const wdBtn=$('cap-withdraw'), histTg=$('cap-hist-toggle'), meta=$('cap-meta');
+  if(!capMoves.length){
+    $('cap-balance').textContent='—';
+    meta.innerHTML=''; meta.style.display='none';
+    wdBtn.style.display='none';          // rien à retirer tant qu'il n'y a pas de dépôt
+    histTg.style.display='none'; $('cap-hist').hidden=true;
+    return;
+  }
+  meta.style.display=''; wdBtn.style.display=''; histTg.style.display='';
   const base=capitalBase(), pnl=tradesPnl();
   const bal=base+pnl, pct=base>0?(pnl/base*100):0, sign=pnl>0?'+':pnl<0?'−':'';
   $('cap-balance').textContent=fmtMoney(bal);
-  const meta=$('cap-meta'); meta.innerHTML='';
+  meta.innerHTML='';
   const b=document.createElement('span'); b.className='cap-delta '+(pnl>0?'pos':pnl<0?'neg':'');
   b.textContent='Trades '+sign+fmtMoney(Math.abs(pnl))+(base>0?' ('+sign+Math.abs(pct).toFixed(1)+'%)':''); meta.appendChild(b);
   if(period!=='all'){ let pp=0; for(const t of periodTrades()) pp+=tradePnlUsd(t);
@@ -1163,10 +1173,8 @@ function renderAnnonces(){
   else if(Notification.permission==='granted'){ st.innerHTML='Alertes : <b>actives</b> (carnet ouvert)'; bt.style.display='none'; }
   else if(Notification.permission==='denied'){ st.innerHTML="Alertes bloquées par le navigateur."; bt.style.display='none'; }
   else { st.textContent='Alertes : inactives'; bt.style.display=''; }
-  // bandeau semaine
-  const up=upcomingWeek(), wb=$('ann-week');
-  if(up.length){ wb.hidden=false; wb.innerHTML='<b>Cette semaine :</b> '+up.length+(up.length>1?' annonces importantes.':' annonce importante.'); const names=document.createElement('div'); names.style.marginTop='4px'; names.style.color='var(--muted)'; names.textContent=up.map(a=>a.name+' ('+fmtTime(a.at)+')').join(' · '); wb.appendChild(names); }
-  else wb.hidden=true;
+  // bandeau semaine : annonces importantes (Forex Factory) selon le filtre devises
+  renderWeekBanner();
   // liste
   const box=$('ann-list'); box.innerHTML='';
   const sorted=[...announcements].sort((a,b)=>a.at-b.at);
@@ -1277,9 +1285,28 @@ async function loadCalendar(force){
   }catch(e){ st.textContent="Agenda indisponible pour l'instant (réessaie en ligne)."; $('cal-list').innerHTML=''; calLoading=false; return; }
   calLoading=false; renderCalendar();
 }
+function renderWeekBanner(){
+  const wb=$('ann-week'); if(!wb) return;
+  if(!calLoaded){ wb.hidden=true; wb.innerHTML=''; return; }
+  const start=curMon(), end=start+WEEKMS, now=Date.now();
+  const evs=calEvents.map(e=>({e,ms:Date.parse(e.date)}))
+    .filter(x=>isFinite(x.ms) && x.ms>=start && x.ms<end && x.e.impact==='High' && (!x.e.country || calCurr.has(x.e.country)))
+    .sort((a,b)=>a.ms-b.ms);
+  if(!evs.length){ wb.hidden=true; wb.innerHTML=''; return; }
+  wb.hidden=false; wb.innerHTML='';
+  const head=document.createElement('b'); head.textContent='Cette semaine : '+evs.length+(evs.length>1?' annonces importantes':' annonce importante'); wb.appendChild(head);
+  const list=document.createElement('div'); list.className='wk-ann-list';
+  for(const {e,ms} of evs){
+    const d=document.createElement('div'); d.className='wk-ann-line'+(ms<now?' past':'');
+    d.textContent=(e.country?e.country+' · ':'')+(e.title||'Annonce')+' · '+fmtTime(ms);
+    list.appendChild(d);
+  }
+  wb.appendChild(list);
+}
 function renderCalendar(){
   const box=$('cal-list'), st=$('cal-status'); box.innerHTML='';
   const now=Date.now();
+  renderWeekBanner();
   // toutes les annonces lisibles, avec leur semaine
   const all=calEvents.map(e=>({e, ms:Date.parse(e.date)})).filter(x=>isFinite(x.ms));
   all.forEach(x=>x.off=weekOffsetOf(x.ms));
@@ -1494,7 +1521,6 @@ $('alert-enable').addEventListener('click',()=>{ if('Notification' in window) No
 function openCapEditor(mode){ capMode=(mode==='withdraw')?'withdraw':'deposit'; capEditing=true;
   $('cap-ed-label').textContent=(capMode==='withdraw'?'Montant du retrait ($)':'Montant du dépôt ($)');
   $('cap-input').value=''; renderCapital(); $('cap-input').focus(); }
-$('cap-add').addEventListener('click',()=>openCapEditor('deposit'));
 $('cap-deposit').addEventListener('click',()=>openCapEditor('deposit'));
 $('cap-withdraw').addEventListener('click',()=>openCapEditor('withdraw'));
 $('cap-cancel').addEventListener('click',()=>{ capEditing=false; renderCapital(); });
@@ -1519,7 +1545,6 @@ $('det-track').addEventListener('click',()=>{ if(!detTrack) return; const {nm,ms
   closeCalDetail(); renderCalendar(); if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge(); });
 document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && $('cal-detail').classList.contains('show')) closeCalDetail(); });
 // export PDF
-$('export-pdf').addEventListener('click',()=>exportPdf());
 document.querySelectorAll('#grp-toggle button').forEach(b=>b.addEventListener('click',()=>{ carnetGroup=b.dataset.g; try{ localStorage.setItem('carnet.group',carnetGroup); }catch(e){} renderWeeks(); }));
 // panneau de filtre (impact + devises), validé par « Valider »
 function renderActiveFilters(){
