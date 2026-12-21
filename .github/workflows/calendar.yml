@@ -26,15 +26,51 @@ jobs:
           python3 - <<'PY'
           import json, datetime
           raw = json.load(open('ff_raw.json'))
-          keep = ('title', 'country', 'date', 'impact', 'forecast', 'previous')
-          events = [{k: e.get(k, '') for k in keep} for e in raw if isinstance(e, dict)]
+          keep = ('title', 'country', 'date', 'impact', 'forecast', 'previous', 'actual')
+
+          def norm(e):
+              return {k: e.get(k, '') for k in keep}
+
+          def key(e):
+              return (e.get('date', ''), e.get('country', ''), e.get('title', ''))
+
+          # Forex Factory ne donne gratuitement que la semaine en cours.
+          # On ACCUMULE : chaque passage fusionne la semaine fraîche dans l'archive,
+          # pour pouvoir naviguer vers les semaines passées (jusqu'à ~26 semaines).
+          merged = {}
+          try:
+              old = json.load(open('calendar.json'))
+              for e in (old.get('events', []) if isinstance(old, dict) else old):
+                  if isinstance(e, dict):
+                      merged[key(e)] = norm(e)
+          except Exception:
+              pass
+
+          fresh = 0
+          for e in raw:
+              if isinstance(e, dict):
+                  merged[key(e)] = norm(e)  # la donnée fraîche écrase (ajoute « actual »)
+                  fresh += 1
+
+          # Bornes : on garde de -26 semaines à +2 semaines autour d'aujourd'hui.
+          now = datetime.datetime.now(datetime.timezone.utc)
+          lo = (now - datetime.timedelta(weeks=26)).timestamp()
+          hi = (now + datetime.timedelta(weeks=2)).timestamp()
+          def ts(e):
+              try:
+                  return datetime.datetime.fromisoformat(e['date'].replace('Z', '+00:00')).timestamp()
+              except Exception:
+                  return None
+          events = [e for e in merged.values() if (lambda t: t is not None and lo <= t <= hi)(ts(e))]
+          events.sort(key=lambda e: e.get('date', ''))
+
           out = {
-              "fetched": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+              "fetched": now.isoformat(timespec='seconds'),
               "source": "Forex Factory",
               "events": events,
           }
           json.dump(out, open('calendar.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-          print('events:', len(events))
+          print('fresh:', fresh, 'total archive:', len(events))
           PY
           rm -f ff_raw.json
 

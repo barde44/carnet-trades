@@ -307,6 +307,47 @@
   .cal-add:hover{border-color:var(--line-strong);}
   .cal-add.on{color:var(--green);border-color:rgba(74,192,122,.4);cursor:default;}
   .cal-status{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;}
+  /* navigation par semaine */
+  .cal-wnav{display:flex;align-items:center;gap:10px;margin:0 0 12px;}
+  .cal-wnav button{flex:none;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--surface-2);color:var(--text);border-radius:9px;font-size:16px;cursor:pointer;line-height:1;}
+  .cal-wnav button:hover:not(:disabled){border-color:var(--line-strong);}
+  .cal-wnav button:disabled{opacity:.32;cursor:default;}
+  .cal-wk{flex:1;text-align:center;min-width:0;}
+  .cal-wk b{display:block;font-size:13.5px;color:var(--text);font-weight:700;}
+  .cal-wk span{display:block;font-size:11px;color:var(--muted);margin-top:1px;}
+  .cal-row.tap{cursor:pointer;}
+  .cal-row.tap:hover .cal-title{color:var(--gold);}
+  .cal-row.past{opacity:.72;}
+  .cal-chev{flex:none;color:var(--muted);font-size:15px;line-height:1;opacity:.6;}
+  /* feuille de détail d'une annonce */
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:60;opacity:0;pointer-events:none;transition:opacity .18s;}
+  .sheet-bg.show{opacity:1;pointer-events:auto;}
+  .sheet{width:100%;max-width:520px;max-height:86vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-bottom:none;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(16px);transition:transform .2s;}
+  .sheet-bg.show .sheet{transform:translateY(0);}
+  @media(min-width:560px){ .sheet-bg{align-items:center;} .sheet{border-radius:20px;border-bottom:1px solid var(--line);} }
+  .sheet-grip{width:38px;height:4px;border-radius:2px;background:var(--line-strong);margin:0 auto 14px;}
+  .sheet-top{display:flex;align-items:flex-start;gap:10px;margin-bottom:4px;}
+  .sheet-cur{flex:none;font-size:11px;font-weight:800;color:var(--gold);background:var(--gold-soft);border-radius:7px;padding:4px 8px;}
+  .sheet-title{flex:1;font-size:17px;font-weight:700;color:var(--text);line-height:1.3;}
+  .sheet-when{font-size:12.5px;color:var(--muted);margin:2px 0 14px;}
+  .sheet-imp{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:16px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);}
+  .sheet-imp .imp-dot{width:9px;height:9px;}
+  .sheet-vals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;}
+  .sheet-val{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 10px;text-align:center;}
+  .sheet-val .k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
+  .sheet-val .v{font-size:16px;font-weight:700;color:var(--text);margin-top:3px;font-variant-numeric:tabular-nums;}
+  .sheet-val .v.pos{color:var(--green);} .sheet-val .v.neg{color:#E06A52;} .sheet-val .v.dim{color:var(--muted);}
+  .sheet-note{font-size:12.5px;color:var(--muted);line-height:1.55;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px;}
+  .sheet-note b{color:var(--text);font-weight:700;}
+  .sheet-actions{display:flex;gap:10px;}
+  /* rapport imprimable (PDF) */
+  #print-report{display:none;}
+  @media print{
+    html,body{background:#fff !important;}
+    body>#app{display:none !important;}
+    #print-report{display:block !important;color:#111;font-family:Georgia,'Times New Roman',serif;padding:0;}
+    #print-report *{color:inherit;}
+  }
 
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);max-width:92%;background:var(--surface-2);border:1px solid var(--gold);color:var(--text);
     padding:13px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;text-align:center;}
@@ -335,6 +376,7 @@
   <section id="view-carnet" class="view">
     <div id="loading" class="loading">Connexion à ton carnet…</div>
     <div id="weeks" class="list"></div>
+    <button type="button" id="export-pdf" class="btn btn-ghost" hidden style="width:100%;justify-content:center;margin-top:4px;">📄 Télécharger l'historique (PDF)</button>
     <div id="empty" class="empty" hidden>
       <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       <h2>Aucun trade pour l'instant</h2>
@@ -569,6 +611,11 @@
           <button type="button" id="cal-refresh" class="link-btn" title="Actualiser" aria-label="Actualiser">↻</button>
         </div>
       </div>
+      <div id="cal-wnav" class="cal-wnav">
+        <button type="button" id="cal-prev" title="Semaine précédente" aria-label="Semaine précédente">‹</button>
+        <div class="cal-wk"><b id="cal-wk-label">Cette semaine</b><span id="cal-wk-range"></span></div>
+        <button type="button" id="cal-next" title="Semaine suivante" aria-label="Semaine suivante">›</button>
+      </div>
       <div id="cal-active" class="cal-active"></div>
       <div id="cal-panel" class="cal-panel" hidden>
         <div class="cal-panel-grp">
@@ -631,7 +678,29 @@
   </section>
 
   <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Détail d'une annonce éco -->
+  <div id="cal-detail" class="sheet-bg" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Détail de l'annonce">
+      <div class="sheet-grip"></div>
+      <div class="sheet-top">
+        <span class="sheet-cur" id="det-cur"></span>
+        <div class="sheet-title" id="det-title"></div>
+      </div>
+      <div class="sheet-when" id="det-when"></div>
+      <div class="sheet-imp" id="det-imp"></div>
+      <div class="sheet-vals" id="det-vals"></div>
+      <div class="sheet-note" id="det-note"></div>
+      <div class="sheet-actions">
+        <button type="button" id="det-close" class="btn btn-ghost" style="flex:1;justify-content:center;">Fermer</button>
+        <button type="button" id="det-track" class="btn btn-gold" style="flex:1;justify-content:center;">Suivre</button>
+      </div>
+    </div>
+  </div>
 </div>
+
+<!-- Rapport imprimable (export PDF de l'historique) -->
+<div id="print-report"></div>
 
 <!-- Stockage local autonome (hors claude.ai) : fournit window.claude via localStorage + IndexedDB -->
 <script>
@@ -749,6 +818,7 @@ function groupByWeek(arr){ const m=new Map(); for(const t of arr){ const k=monda
 function renderWeeks(){
   const box=$('weeks'), empty=$('empty');
   box.innerHTML=''; empty.hidden=trades.length>0;
+  { const ep=$('export-pdf'); if(ep) ep.style.display=trades.length?'':'none'; }
   $('sub').textContent = trades.length? (trades.length+(trades.length>1?' trades':' trade')) : '';
   for(const [monday,items] of groupByWeek(trades)){
     const lbl=weekLabel(monday);
@@ -1190,7 +1260,18 @@ function checkAnnouncements(){
 }
 
 // ===== AGENDA ÉCO (Forex Factory, mirroré par GitHub Actions) =====
-let calEvents=[], calFetched=null, calLoaded=false, calLoading=false;
+let calEvents=[], calFetched=null, calLoaded=false, calLoading=false, calWeekOffset=0;
+const WEEKMS=7*864e5;
+function curMon(){ return mondayOf(Date.now()); }
+function weekOffsetOf(ms){ return Math.round((mondayOf(ms)-curMon())/WEEKMS); }
+function weekMeta(off){
+  const start=curMon()+off*WEEKMS, end=start+6*864e5;
+  const label = off===0?'Cette semaine' : off===-1?'Semaine dernière' : off===1?'Semaine prochaine'
+    : 'Semaine du '+new Date(start).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  const d1=new Date(start).toLocaleDateString('fr-FR',{day:'numeric'});
+  const d2=new Date(end).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  return {start, end, label, range:d1+' – '+d2};
+}
 const CURRENCIES=['USD','EUR','GBP','JPY','AUD','CAD','CHF','NZD','CNY'];
 const IMPACTS=[['High','Fort','high'],['Medium','Moyen','med'],['Low','Faible','low']];
 function loadSet(key,def){ try{ const s=JSON.parse(localStorage.getItem(key)||'null'); return new Set(Array.isArray(s)?s:def); }catch(e){ return new Set(def); } }
@@ -1213,36 +1294,157 @@ async function loadCalendar(force){
 }
 function renderCalendar(){
   const box=$('cal-list'), st=$('cal-status'); box.innerHTML='';
-  const now=Date.now()-3600000;
-  const evs=calEvents.map(e=>({e, ms:Date.parse(e.date)}))
-    .filter(x=>isFinite(x.ms) && x.ms>=now && calImp.has(impLvl(x.e.impact)) && (!x.e.country || calCurr.has(x.e.country)))
-    .sort((a,b)=>a.ms-b.ms).slice(0,60);
-  if(!evs.length){ st.textContent = !calLoaded?'' : ((calImp.size&&calCurr.size)?'Aucune annonce à venir pour ce filtre.':'Choisis au moins un impact et une devise (bouton Filtrer).'); return; }
+  const now=Date.now();
+  // toutes les annonces lisibles, avec leur semaine
+  const all=calEvents.map(e=>({e, ms:Date.parse(e.date)})).filter(x=>isFinite(x.ms));
+  all.forEach(x=>x.off=weekOffsetOf(x.ms));
+  // bornes de navigation = semaines réellement présentes dans l'archive (+ la semaine en cours)
+  let minOff=0, maxOff=0;
+  if(all.length){ minOff=Math.min(0,...all.map(x=>x.off)); maxOff=Math.max(0,...all.map(x=>x.off)); }
+  if(calWeekOffset<minOff) calWeekOffset=minOff; if(calWeekOffset>maxOff) calWeekOffset=maxOff;
+  const wm=weekMeta(calWeekOffset);
+  $('cal-wk-label').textContent=wm.label; $('cal-wk-range').textContent=wm.range;
+  $('cal-prev').disabled=(calWeekOffset<=minOff); $('cal-next').disabled=(calWeekOffset>=maxOff);
+  // annonces de la semaine sélectionnée, filtrées par impact/devise
+  const evs=all.filter(x=>x.off===calWeekOffset && calImp.has(impLvl(x.e.impact)) && (!x.e.country || calCurr.has(x.e.country)))
+    .sort((a,b)=>a.ms-b.ms);
+  if(!evs.length){
+    st.textContent='';
+    const msg=document.createElement('div'); msg.className='cal-status'; msg.style.margin='18px 0';
+    if(!calLoaded) msg.textContent='';
+    else if(!(calImp.size&&calCurr.size)) msg.textContent='Choisis au moins un impact et une devise (bouton Filtrer).';
+    else if(all.some(x=>x.off===calWeekOffset)) msg.textContent='Aucune annonce pour ce filtre cette semaine.';
+    else if(calWeekOffset>0) msg.textContent='Pas encore de données pour cette semaine. Forex Factory ne publie gratuitement que la semaine en cours ; l’archive se construit au fil des semaines.';
+    else msg.textContent='Pas de données pour cette semaine dans l’archive.';
+    box.appendChild(msg);
+    stampFetched(st); return;
+  }
   let lastDay='';
-  for(const {e,ms} of evs){ const d=new Date(ms); const dayKey=d.toDateString();
+  for(const {e,ms} of evs){ const d=new Date(ms); const dayKey=d.toDateString(); const past=ms<now;
     if(dayKey!==lastDay){ lastDay=dayKey; const h=document.createElement('div'); h.className='cal-day'; h.textContent=cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'})); box.appendChild(h); }
-    const row=document.createElement('div'); row.className='cal-row';
+    const row=document.createElement('div'); row.className='cal-row tap'+(past?' past':'');
     const tm=document.createElement('div'); tm.className='cal-time'; tm.textContent=fmtTime(ms);
     const cur=document.createElement('span'); cur.className='cur-badge'; cur.textContent=e.country||'';
     const main=document.createElement('div'); main.className='cal-main';
     const ti=document.createElement('div'); ti.className='cal-title';
     const dot=document.createElement('span'); dot.className='imp-dot '+(e.impact==='High'?'high':e.impact==='Medium'?'med':'low');
     ti.appendChild(dot); ti.appendChild(document.createTextNode(e.title||'')); main.appendChild(ti);
-    const meta=[]; if(e.forecast) meta.push('Prév. '+e.forecast); if(e.previous) meta.push('Préc. '+e.previous);
+    const meta=[]; if(e.actual) meta.push('Résultat '+e.actual); if(e.forecast) meta.push('Prév. '+e.forecast); if(e.previous) meta.push('Préc. '+e.previous);
     if(meta.length){ const m=document.createElement('div'); m.className='cal-meta'; m.textContent=meta.join(' · '); main.appendChild(m); }
     const nm=(e.country?e.country+' · ':'')+(e.title||'Annonce');
-    const add=document.createElement('button'); add.type='button'; add.className='cal-add';
-    const tracked=announcements.some(a=>a&&a.at===ms&&a.name===nm);
-    add.textContent=tracked?'✓':'＋'; add.title=tracked?'Déjà suivi':'Suivre (alerte + calendrier)'; if(tracked) add.classList.add('on');
-    if(!tracked) add.addEventListener('click',()=>{ if(announcements.some(a=>a&&a.at===ms&&a.name===nm)) return;
-      announcements.push({name:nm, at:ms, lead:10, sound:'carillon'}); saveConfig(); toast('Annonce suivie : '+nm);
-      renderCalendar(); if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge(); });
-    row.appendChild(tm); row.appendChild(cur); row.appendChild(main); row.appendChild(add); box.appendChild(row);
+    row.appendChild(tm); row.appendChild(cur); row.appendChild(main);
+    if(!past){
+      const add=document.createElement('button'); add.type='button'; add.className='cal-add';
+      const tracked=announcements.some(a=>a&&a.at===ms&&a.name===nm);
+      add.textContent=tracked?'✓':'＋'; add.title=tracked?'Déjà suivi':'Suivre (alerte + calendrier)'; if(tracked) add.classList.add('on');
+      add.addEventListener('click',(ev)=>{ ev.stopPropagation(); if(announcements.some(a=>a&&a.at===ms&&a.name===nm)) return;
+        announcements.push({name:nm, at:ms, lead:10, sound:'carillon'}); saveConfig(); toast('Annonce suivie : '+nm);
+        renderCalendar(); if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge(); });
+      row.appendChild(add);
+    } else { const chev=document.createElement('span'); chev.className='cal-chev'; chev.textContent='›'; row.appendChild(chev); }
+    row.addEventListener('click',()=>openCalDetail(e,ms));
+    box.appendChild(row);
   }
+  stampFetched(st);
+}
+function stampFetched(st){
   if(calFetched){ const dt=new Date(calFetched); st.textContent = isFinite(dt.getTime())
     ? 'Mis à jour le '+dt.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' à '+fmtTime(dt.getTime())+' · Forex Factory'
     : 'Source : Forex Factory'; }
   else st.textContent='Source : Forex Factory';
+}
+// ----- détail d'une annonce (feuille) -----
+let detTrack=null;
+function openCalDetail(e,ms){
+  const past=ms<Date.now();
+  $('det-cur').textContent=e.country||'—';
+  $('det-title').textContent=e.title||'Annonce';
+  const d=new Date(ms);
+  $('det-when').textContent=cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+' · '+fmtTime(ms)+(past?' (déjà publiée)':'');
+  const impEl=$('det-imp'), lvl=e.impact==='High'?'high':e.impact==='Medium'?'med':'low';
+  const impLabel=e.impact==='High'?'Impact fort':e.impact==='Medium'?'Impact moyen':e.impact==='Holiday'?'Jour férié':'Impact faible';
+  impEl.innerHTML=''; const dd=document.createElement('span'); dd.className='imp-dot '+lvl; impEl.appendChild(dd); impEl.appendChild(document.createTextNode(impLabel));
+  const vals=$('det-vals'); vals.innerHTML='';
+  const cell=(k,v,cls)=>{ const c=document.createElement('div'); c.className='sheet-val'; c.innerHTML='<div class="k">'+k+'</div><div class="v '+(cls||'')+'">'+v+'</div>'; return c; };
+  vals.appendChild(cell('Résultat', e.actual||(past?'—':'à venir'), e.actual?'':'dim'));
+  vals.appendChild(cell('Prévision', e.forecast||'—', e.forecast?'':'dim'));
+  vals.appendChild(cell('Précédent', e.previous||'—', e.previous?'':'dim'));
+  const volat=e.impact==='High'?'forte volatilité attendue sur '+(e.country||'la devise'):e.impact==='Medium'?'volatilité modérée possible':'impact généralement limité';
+  $('det-note').innerHTML='<b>'+impLabel+'</b> — '+volat+'. En règle générale, un résultat <b>meilleur que la prévision</b> est favorable à '+(e.country||'la devise')+', un résultat moins bon lui est défavorable.';
+  const nm=(e.country?e.country+' · ':'')+(e.title||'Annonce');
+  const tb=$('det-track'), cb=$('det-close');
+  if(past){ tb.style.display='none'; cb.style.flex='1'; }
+  else {
+    tb.style.display=''; cb.style.flex='1';
+    const tracked=announcements.some(a=>a&&a.at===ms&&a.name===nm);
+    tb.disabled=tracked; tb.textContent=tracked?'✓ Déjà suivi':'Suivre';
+    detTrack={nm,ms};
+  }
+  const bg=$('cal-detail'); bg.classList.add('show'); bg.setAttribute('aria-hidden','false');
+}
+function closeCalDetail(){ const bg=$('cal-detail'); bg.classList.remove('show'); bg.setAttribute('aria-hidden','true'); detTrack=null; }
+
+// ===== export PDF de l'historique =====
+function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function buildPrintReport(){
+  const rep=$('print-report'); const hasRisk=trades.some(t=>parseFloat(t.riskUsd)>0);
+  const closed=trades.filter(t=>t.closedOn==='tp'||t.closedOn==='sl');
+  const tp=closed.filter(t=>t.closedOn==='tp').length, sl=closed.filter(t=>t.closedOn==='sl').length;
+  const wr=closed.length?Math.round(tp/closed.length*100):0;
+  let totR=0; for(const t of closed){ const r=tradeR(t); if(r!=null) totR+=r; }
+  const totUsd=tradesPnl();
+  // regroupe par semaine
+  const byWeek=new Map();
+  for(const t of trades){ const k=mondayOf(t.createdAt); if(!byWeek.has(k)) byWeek.set(k,[]); byWeek.get(k).push(t); }
+  const weeks=[...byWeek.keys()].sort((a,b)=>b-a);
+  const S={ wrap:'max-width:720px;margin:0 auto;padding:28px 30px;color:#111;background:#fff;',
+    h1:'font-size:24px;margin:0;letter-spacing:.01em;', sub:'font-size:12px;color:#555;margin:4px 0 0;',
+    stat:'display:inline-block;border:1px solid #ccc;border-radius:8px;padding:7px 12px;margin:0 8px 8px 0;font-size:12px;',
+    sb:'font-weight:700;font-size:14px;', wk:'font-size:15px;font-weight:700;margin:22px 0 8px;border-bottom:1px solid #000;padding-bottom:4px;',
+    tbl:'width:100%;border-collapse:collapse;font-size:12px;', th:'text-align:left;border-bottom:1px solid #999;padding:5px 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:#555;',
+    td:'border-bottom:1px solid #e2e2e2;padding:6px;vertical-align:top;' };
+  let h='<div style="'+S.wrap+'">';
+  h+='<h1 style="'+S.h1+'">Carnet de trades — Historique</h1>';
+  h+='<p style="'+S.sub+'">Édité le '+fmtDate(Date.now())+' · '+trades.length+' trade'+(trades.length>1?'s':'')+'</p>';
+  h+='<div style="margin:16px 0 4px;">';
+  h+='<span style="'+S.stat+'">Clôturés <span style="'+S.sb+'">'+closed.length+'</span></span>';
+  h+='<span style="'+S.stat+'">Réussite <span style="'+S.sb+'">'+wr+'%</span></span>';
+  h+='<span style="'+S.stat+'">TP / SL <span style="'+S.sb+'">'+tp+' / '+sl+'</span></span>';
+  h+='<span style="'+S.stat+'">Total R <span style="'+S.sb+'">'+(totR>0?'+':'')+ (Math.round(totR*10)/10) +'R</span></span>';
+  if(hasRisk) h+='<span style="'+S.stat+'">Résultat <span style="'+S.sb+'">'+(totUsd>0?'+':totUsd<0?'−':'')+fmtMoney(Math.abs(totUsd))+'</span></span>';
+  if(capMoves.length) h+='<span style="'+S.stat+'">Solde <span style="'+S.sb+'">'+fmtMoney(capitalBase()+totUsd)+'</span></span>';
+  h+='</div>';
+  for(const wk of weeks){
+    const items=byWeek.get(wk).slice().sort((a,b)=>a.createdAt-b.createdAt);
+    const end=wk+6*864e5;
+    const title='Semaine du '+new Date(wk).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})+' au '+new Date(end).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+    h+='<div style="'+S.wk+'">'+escH(title)+' · '+items.length+' trade'+(items.length>1?'s':'')+'</div>';
+    h+='<table style="'+S.tbl+'"><thead><tr>'
+      +'<th style="'+S.th+'">Date</th><th style="'+S.th+'">Paire</th><th style="'+S.th+'">Résultat</th><th style="'+S.th+'">R:R</th>'
+      +(hasRisk?'<th style="'+S.th+'">Gain/Perte</th>':'')+'<th style="'+S.th+'">Discipline</th></tr></thead><tbody>';
+    for(const t of items){
+      const res=t.closedOn==='tp'?'TP (gagné)':t.closedOn==='sl'?'SL (perdu)':'En attente';
+      const pu=tradePnlUsd(t); const money=(t.closedOn==='tp'||t.closedOn==='sl')&&parseFloat(t.riskUsd)>0?((pu>0?'+':pu<0?'−':'')+fmtMoney(Math.abs(pu))):'—';
+      const dsc=(t.disciplines||[]); const done=dsc.filter(d=>d.done).length;
+      h+='<tr>'
+        +'<td style="'+S.td+'">'+escH(new Date(t.createdAt).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}))+'</td>'
+        +'<td style="'+S.td+'">'+escH(t.pair||'—')+'</td>'
+        +'<td style="'+S.td+'">'+res+'</td>'
+        +'<td style="'+S.td+'">'+escH(t.closedOn==='tp'?(t.rr||'—'):'—')+'</td>'
+        +(hasRisk?'<td style="'+S.td+'">'+money+'</td>':'')
+        +'<td style="'+S.td+'">'+(dsc.length?done+'/'+dsc.length:'—')+'</td>'
+      +'</tr>';
+    }
+    h+='</tbody></table>';
+  }
+  h+='<p style="'+S.sub+';margin-top:26px;text-align:center;">Généré par Carnet de trades</p></div>';
+  rep.innerHTML=h;
+}
+function exportPdf(){
+  if(!trades.length){ toast('Aucun trade à exporter pour l’instant.'); return; }
+  buildPrintReport();
+  const prev=document.title; document.title='Carnet de trades — Historique';
+  setTimeout(()=>{ try{ window.print(); }catch(e){ toast('Impression indisponible ici.'); } setTimeout(()=>{ document.title=prev; },500); }, 60);
 }
 
 // ===== refresh =====
@@ -1323,6 +1525,18 @@ $('cap-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDef
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
   if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces'){ renderAnnonces(); loadCalendar(); } }));
 $('cal-refresh').addEventListener('click',()=>loadCalendar(true));
+// navigation par semaine
+$('cal-prev').addEventListener('click',()=>{ calWeekOffset--; renderCalendar(); });
+$('cal-next').addEventListener('click',()=>{ calWeekOffset++; renderCalendar(); });
+// feuille de détail d'une annonce
+$('det-close').addEventListener('click',closeCalDetail);
+$('cal-detail').addEventListener('click',(e)=>{ if(e.target===$('cal-detail')) closeCalDetail(); });
+$('det-track').addEventListener('click',()=>{ if(!detTrack) return; const {nm,ms}=detTrack;
+  if(!announcements.some(a=>a&&a.at===ms&&a.name===nm)){ announcements.push({name:nm, at:ms, lead:10, sound:'carillon'}); saveConfig(); toast('Annonce suivie : '+nm); }
+  closeCalDetail(); renderCalendar(); if(!views.annonces.hidden) renderAnnonces(); else updateAnnBadge(); });
+document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && $('cal-detail').classList.contains('show')) closeCalDetail(); });
+// export PDF
+$('export-pdf').addEventListener('click',exportPdf);
 // panneau de filtre (impact + devises), validé par « Valider »
 function renderActiveFilters(){
   const el=$('cal-active'); if(!el) return;
