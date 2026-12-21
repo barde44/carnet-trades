@@ -1,5 +1,5 @@
 /* Carnet de trades — service worker (PWA hors-ligne) */
-const CACHE = 'carnet-v5';
+const CACHE = 'carnet-v6';
 const CORE = [
   './',
   './index.html',
