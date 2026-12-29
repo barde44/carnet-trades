@@ -140,6 +140,9 @@
   .wk-ann-line{color:var(--muted);font-size:12.5px;line-height:1.45;}
   .wk-ann-line.past{opacity:.5;}
   .cap-hist-toggle{margin-top:12px;}
+  .cap-sethint{margin-top:14px;font-size:12.5px;color:var(--muted);line-height:1.5;}
+  .cap-sethint b{color:var(--text);}
+  .field-hint{font-size:11.5px;color:var(--muted);line-height:1.45;margin:6px 0 0;}
   .cap-hist{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;}
   .acct-btn{display:flex;align-items:center;gap:9px;width:100%;margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;color:var(--text);text-align:left;transition:.15s;}
   .acct-btn:hover{border-color:var(--gold);}
@@ -559,24 +562,8 @@
         <div><div class="cap-k">Solde actuel</div><div class="cap-bal" id="cap-balance">—</div></div>
       </div>
       <div class="cap-meta" id="cap-meta"></div>
-      <div class="cap-actions">
-        <button type="button" id="cap-deposit" class="btn btn-ghost">＋ Dépôt</button>
-        <button type="button" id="cap-withdraw" class="btn btn-ghost">− Retrait</button>
-      </div>
       <div class="acct-rules" id="cap-rules" hidden></div>
-      <p class="cap-note" id="cap-note">💡 Montant <b>virtuel</b> : le reflet du capital que tu utilises pour trader, juste pour suivre ta progression. Aucun argent réel n'est déposé — c'est totalement optionnel.</p>
-      <button type="button" id="cap-hist-toggle" class="link-btn cap-hist-toggle">Voir l'historique</button>
-      <div class="cap-hist" id="cap-hist" hidden></div>
-    </div>
-    <div class="cap-editor card" id="cap-editor" hidden style="margin-bottom:16px;">
-      <label for="cap-input" id="cap-ed-label">Montant du dépôt ($)</label>
-      <div style="display:flex;gap:8px;margin-top:6px;">
-        <input type="text" id="cap-input" inputmode="decimal" placeholder="Ex. 100" style="flex:1;" />
-        <button type="button" id="cap-save" class="btn btn-gold" style="flex:none;">OK</button>
-      </div>
-      <div style="display:flex;align-items:center;margin-top:10px;">
-        <button type="button" id="cap-cancel" class="link-btn" style="margin-left:auto;">Annuler</button>
-      </div>
+      <div class="cap-sethint" id="cap-sethint" hidden>💡 Renseigne la <b>taille de ce compte</b> pour suivre ton solde et ta progression. <button type="button" id="cap-edit-acct" class="link-btn">Modifier le compte</button></div>
     </div>
     <div class="period" id="period" role="group" aria-label="Période">
       <button type="button" data-p="week">Semaine</button>
@@ -736,7 +723,8 @@
             <button type="button" data-v="prop">Prop firm</button>
           </div></div>
         <div class="field"><label for="ac-size">Taille du compte ($)</label>
-          <input type="text" id="ac-size" inputmode="decimal" placeholder="Ex. 100000" /></div>
+          <input type="text" id="ac-size" inputmode="decimal" placeholder="Ex. 100000" />
+          <p class="field-hint">Montant virtuel qui reflète ton capital de trading, juste pour suivre ta progression — aucun argent réel.</p></div>
         <div id="ac-prop" hidden>
           <div class="field"><label for="ac-firm">Société (prop firm)</label>
             <input type="text" id="ac-firm" placeholder="Ex. FTMO, FundingPips, The5ers…" autocomplete="off" /></div>
@@ -864,7 +852,7 @@ const lists={conf:[], plan:[...DEFAULT_PLAN]};
 const checked={disc:new Set(), conf:new Set(), plan:new Set()};
 const manageMode={disc:false, conf:false, plan:false};
 let editingLists=false, planText='', announcements=[], morningShown=false;
-let capMoves=[], capEditing=false, capMode='deposit', capHistOpen=false;
+let capMoves=[];
 const DEFAULT_ACCT='default';
 let allTrades=[], allCapMoves=[], accounts=[{id:DEFAULT_ACCT,name:'Compte principal',type:'perso',size:0,createdAt:0}], activeAccount=DEFAULT_ACCT, acctEditId=null, acctFormType='perso';
 const getList=(k)=> k==='disc'?lists.plan:lists[k];
@@ -1148,62 +1136,29 @@ function phaseLabel(p){ return p==='funded'?'Compte financé':p==='challenge2'?'
 function acctTradeCount(id){ let n=0; for(const t of allTrades) if(accOf(t)===id) n++; return n; }
 function acctSub(a){ const parts=[acctTypeLabel(a.type)]; if(a.size>0) parts.push(fmtMoney(a.size)); if(a.type==='prop'){ if(a.firm) parts.push(a.firm); const ph=phaseLabel(a.phase); if(ph) parts.push(ph); } return parts.join(' · '); }
 function renderCapital(){
-  const card=$('cap-card'), ed=$('cap-editor');
-  if(capEditing){ card.hidden=true; ed.hidden=false; return; }
-  ed.hidden=true; card.hidden=false;
+  $('cap-card').hidden=false;
   renderAcctHead(); renderAcctRules();
-  const wdBtn=$('cap-withdraw'), histTg=$('cap-hist-toggle'), meta=$('cap-meta');
-  const hasCap=(curAccount().size>0)||capMoves.length>0;
-  if(!hasCap){
+  const meta=$('cap-meta'), hint=$('cap-sethint');
+  const base=capitalBase(), pnl=tradesPnl();
+  if(base<=0){
     $('cap-balance').textContent='—';
     meta.innerHTML=''; meta.style.display='none';
-    wdBtn.style.display='none';          // rien à retirer tant qu'il n'y a pas de dépôt
-    histTg.style.display='none'; $('cap-hist').hidden=true;
+    if(hint) hint.hidden=false;
     return;
   }
-  meta.style.display=''; wdBtn.style.display=''; histTg.style.display='';
-  const base=capitalBase(), pnl=tradesPnl();
+  if(hint) hint.hidden=true;
+  meta.style.display='';
   const bal=base+pnl, pct=base>0?(pnl/base*100):0, sign=pnl>0?'+':pnl<0?'−':'';
   $('cap-balance').textContent=fmtMoney(bal);
   meta.innerHTML='';
   const b=document.createElement('span'); b.className='cap-delta '+(pnl>0?'pos':pnl<0?'neg':'');
-  b.textContent='Trades '+sign+fmtMoney(Math.abs(pnl))+(base>0?' ('+sign+Math.abs(pct).toFixed(1)+'%)':''); meta.appendChild(b);
+  b.textContent='Trades '+sign+fmtMoney(Math.abs(pnl))+' ('+sign+Math.abs(pct).toFixed(1)+'%)'; meta.appendChild(b);
   if(period!=='all'){ let pp=0; for(const t of periodTrades()) pp+=tradePnlUsd(t);
     const sg=pp>0?'+':pp<0?'−':''; const c=document.createElement('span'); c.className='cap-delta '+(pp>0?'pos':pp<0?'neg':'');
     c.textContent='Période : '+sg+fmtMoney(Math.abs(pp)); meta.appendChild(c); }
-  renderCapHist(pnl);
-}
-function renderCapHist(pnl){
-  const tg=$('cap-hist-toggle'), box=$('cap-hist');
-  tg.textContent=capHistOpen?"Masquer l'historique":"Voir l'historique";
-  box.hidden=!capHistOpen; if(!capHistOpen){ box.innerHTML=''; return; }
-  const sz=curAccount().size||0, dep=capDeposited(), wd=capWithdrawn(), bal=sz+dep-wd+pnl;
-  box.innerHTML='';
-  const sum=document.createElement('div'); sum.className='cap-sum';
-  const cell=(lbl,val,cls)=>{ const d=document.createElement('div'); const s=document.createElement('span'); s.textContent=lbl; const bb=document.createElement('b'); if(cls) bb.className=cls; bb.textContent=val; d.appendChild(s); d.appendChild(bb); return d; };
-  if(sz>0) sum.appendChild(cell('Taille du compte', fmtMoney(sz)));
-  if(dep>0) sum.appendChild(cell('Déposé', fmtMoney(dep)));
-  if(wd>0) sum.appendChild(cell('Retiré', '−'+fmtMoney(wd)));
-  sum.appendChild(cell('Gains trades',(pnl>0?'+':pnl<0?'−':'')+fmtMoney(Math.abs(pnl)), pnl>0?'pos':pnl<0?'neg':''));
-  sum.appendChild(cell('Solde', fmtMoney(bal)));
-  box.appendChild(sum);
-  const list=document.createElement('div'); list.className='cap-moves';
-  const sorted=[...capMoves].sort((a,b)=>(b.at||0)-(a.at||0));
-  for(const m of sorted){ const row=document.createElement('div'); row.className='cap-move';
-    const ic=document.createElement('span'); ic.className='mv-ic '+(m.type==='deposit'?'dep':'wd'); ic.textContent=m.type==='deposit'?'+':'−';
-    const main=document.createElement('div'); main.className='mv-main';
-    const l=document.createElement('div'); l.className='mv-lbl'; l.textContent=m.type==='deposit'?'Dépôt':'Retrait';
-    const dt=document.createElement('div'); dt.className='mv-date'; dt.textContent=m.at?fmtDate(m.at):'';
-    main.appendChild(l); main.appendChild(dt);
-    const amt=document.createElement('span'); amt.className='mv-amt '+(m.type==='deposit'?'pos':'neg'); amt.textContent=(m.type==='deposit'?'+':'−')+fmtMoney(m.amount);
-    const del=document.createElement('button'); del.className='mv-del'; del.type='button'; del.textContent='✕'; del.title='Supprimer ce mouvement';
-    del.addEventListener('click',()=>{ const idx=allCapMoves.indexOf(m); if(idx>=0){ allCapMoves.splice(idx,1); applyAccountFilter(); saveConfig(); renderDashboard(); } });
-    row.appendChild(ic); row.appendChild(main); row.appendChild(amt); row.appendChild(del); list.appendChild(row);
-  }
-  box.appendChild(list);
 }
 // ===== COMPTES (UI) =====
-function renderAcctBtn(){ const a=curAccount(); const nm=$('acct-name'); if(nm) nm.textContent=a?a.name:'Compte'; const tp=$('acct-type'); if(tp){ tp.textContent=acctTypeLabel(a&&a.type); tp.classList.toggle('prop',(a&&a.type)==='prop'); } }
+function renderAcctBtn(){ const a=curAccount(); const nm=$('acct-name'); if(nm) nm.textContent=a?a.name:'Compte'; const tp=$('acct-type'); if(tp){ tp.textContent=acctTypeLabel(a&&a.type); tp.classList.toggle('prop',(a&&a.type)==='prop'); } const cue=document.querySelector('#acct-btn .acct-cue'); if(cue) cue.textContent=accounts.length>1?'Changer ▾':'＋ Ajouter un compte'; }
 function renderAcctHead(){ const a=curAccount(), ah=$('cap-acct'); if(!ah) return; ah.innerHTML='';
   const nm=document.createElement('span'); nm.className='ca-name'; nm.textContent=a?a.name:'Compte';
   const bd=document.createElement('span'); bd.className='ca-badge'+((a&&a.type)==='prop'?' prop':''); bd.textContent=acctTypeLabel(a&&a.type);
@@ -1685,21 +1640,9 @@ $('alert-enable').addEventListener('click',()=>{ if('Notification' in window) No
   inp.addEventListener('blur',()=>setTimeout(close,130));
 })();
 // capital : dépôts & retraits (optionnel)
-function openCapEditor(mode){ capMode=(mode==='withdraw')?'withdraw':'deposit'; capEditing=true;
-  $('cap-ed-label').textContent=(capMode==='withdraw'?'Montant du retrait ($)':'Montant du dépôt ($)');
-  $('cap-input').value=''; renderCapital(); $('cap-input').focus(); }
-$('cap-deposit').addEventListener('click',()=>openCapEditor('deposit'));
-$('cap-withdraw').addEventListener('click',()=>openCapEditor('withdraw'));
-$('cap-cancel').addEventListener('click',()=>{ capEditing=false; renderCapital(); });
-$('cap-hist-toggle').addEventListener('click',()=>{ capHistOpen=!capHistOpen; renderCapital(); });
-$('cap-save').addEventListener('click',()=>{ const v=parseFloat($('cap-input').value.replace(',','.'));
-  if(!(isFinite(v)&&v>0)){ $('cap-input').focus(); return; }
-  if(capMode==='withdraw'){ const avail=capitalBase()+tradesPnl();
-    if(v>avail+1e-9){ toast('Retrait supérieur au solde ('+fmtMoney(avail)+')'); $('cap-input').focus(); return; } }
-  allCapMoves.push({type:capMode, amount:Math.round(v*100)/100, at:Date.now(), accountId:activeAccount}); applyAccountFilter(); capEditing=false; saveConfig(); renderDashboard(); });
-$('cap-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('cap-save').click(); } });
 // comptes
-$('acct-btn').addEventListener('click',openAcctSheet);
+$('acct-btn').addEventListener('click',()=>{ if(accounts.length<=1){ openAcctSheet(); openAcctForm(null); } else openAcctSheet(); });
+$('cap-edit-acct').addEventListener('click',()=>{ openAcctSheet(); openAcctForm(activeAccount); });
 $('acct-close').addEventListener('click',closeAcctSheet);
 $('acct-sheet').addEventListener('click',e=>{ if(e.target===$('acct-sheet')) closeAcctSheet(); });
 $('acct-add').addEventListener('click',()=>openAcctForm(null));
