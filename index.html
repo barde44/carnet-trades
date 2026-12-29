@@ -141,6 +141,37 @@
   .wk-ann-line.past{opacity:.5;}
   .cap-hist-toggle{margin-top:12px;}
   .cap-hist{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;}
+  .acct-btn{display:flex;align-items:center;gap:9px;width:100%;margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;color:var(--text);text-align:left;transition:.15s;}
+  .acct-btn:hover{border-color:var(--gold);}
+  .acct-btn .acct-name{font-weight:700;font-size:14.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .acct-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap;}
+  .acct-badge.prop{color:var(--gold);border-color:var(--gold);}
+  .acct-cue{font-size:12px;color:var(--muted);white-space:nowrap;}
+  .acct-list{display:flex;flex-direction:column;gap:8px;}
+  .acct-item{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;text-align:left;color:var(--text);transition:.15s;}
+  .acct-item:hover{border-color:var(--gold);}
+  .acct-item.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset;}
+  .acct-item .ai-main{flex:1;min-width:0;}
+  .acct-item .ai-name{font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .acct-item .ai-sub{font-size:12px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .acct-item .ai-check{color:var(--gold);font-weight:700;font-size:16px;}
+  .acct-item .ai-edit{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:var(--surface);cursor:pointer;white-space:nowrap;}
+  .acct-item .ai-edit:hover{color:var(--text);border-color:var(--gold);}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;}
+  .grid3 .field{margin-top:14px;}
+  .grid3 .field > label{font-size:11px;letter-spacing:.03em;}
+  .cap-acct{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .cap-acct .ca-name{font-weight:700;font-size:15px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .cap-acct .ca-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:3px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--line);white-space:nowrap;}
+  .cap-acct .ca-badge.prop{color:var(--gold);border-color:var(--gold);}
+  .acct-rules{margin-top:14px;display:flex;flex-direction:column;gap:10px;}
+  .acct-rule-head{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .acct-rule-head b{color:var(--text);}
+  .acct-bar{height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden;}
+  .acct-bar i{display:block;height:100%;border-radius:999px;background:var(--gold);transition:width .3s;}
+  .acct-bar i.neg{background:var(--red);}
+  .acct-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .acct-chip{font-size:11.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;}
   .cap-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:14px;}
   .cap-sum>div{display:flex;flex-direction:column;gap:2px;}
   .cap-sum span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
@@ -212,6 +243,7 @@
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .seg button{font-family:var(--body);font-size:14.5px;font-weight:600;padding:13px;border-radius:12px;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--muted);transition:.15s;}
   .seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+  .seg button.on{color:var(--gold);border-color:var(--gold);background:var(--surface-2);}
   .seg button.on[data-v="tp"]{color:var(--green);border-color:var(--green);background:var(--green-soft);}
   .seg button.on[data-v="sl"]{color:var(--red);border-color:var(--red);background:var(--red-soft);}
 
@@ -385,6 +417,11 @@
       <button type="button" data-v="dashboard">Tableau</button>
       <button type="button" data-v="annonces">Annonces<span class="badge" id="ann-badge" hidden></span></button>
     </div>
+    <button type="button" id="acct-btn" class="acct-btn" aria-haspopup="dialog" aria-label="Changer de compte">
+      <span class="acct-badge" id="acct-type">Perso</span>
+      <span class="acct-name" id="acct-name">Compte principal</span>
+      <span class="acct-cue">Changer ▾</span>
+    </button>
   </div>
 
   <!-- CARNET -->
@@ -517,6 +554,7 @@
   <!-- TABLEAU DE BORD -->
   <section id="view-dashboard" class="view" hidden>
     <div class="cap-card" id="cap-card">
+      <div class="cap-acct" id="cap-acct"></div>
       <div class="cap-top">
         <div><div class="cap-k">Solde actuel</div><div class="cap-bal" id="cap-balance">—</div></div>
       </div>
@@ -525,6 +563,7 @@
         <button type="button" id="cap-deposit" class="btn btn-ghost">＋ Dépôt</button>
         <button type="button" id="cap-withdraw" class="btn btn-ghost">− Retrait</button>
       </div>
+      <div class="acct-rules" id="cap-rules" hidden></div>
       <p class="cap-note" id="cap-note">💡 Montant <b>virtuel</b> : le reflet du capital que tu utilises pour trader, juste pour suivre ta progression. Aucun argent réel n'est déposé — c'est totalement optionnel.</p>
       <button type="button" id="cap-hist-toggle" class="link-btn cap-hist-toggle">Voir l'historique</button>
       <div class="cap-hist" id="cap-hist" hidden></div>
@@ -677,6 +716,55 @@
       </div>
     </div>
   </div>
+
+  <!-- COMPTES : sélection + ajout / modification -->
+  <div id="acct-sheet" class="sheet-bg" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Mes comptes">
+      <div class="sheet-grip"></div>
+      <div class="sheet-top"><div class="sheet-title">Mes comptes</div></div>
+      <p class="sheet-note" style="margin-top:2px;">Choisis le compte sur lequel tu trades. Ton journal et tes stats s'enregistrent sur ce compte.</p>
+      <div id="acct-list" class="acct-list"></div>
+      <button type="button" id="acct-add" class="btn btn-ghost btn-block" style="margin-top:14px;">＋ Ajouter un compte</button>
+
+      <div id="acct-form" hidden style="margin-top:16px;border-top:1px solid var(--line);padding-top:16px;">
+        <div class="sheet-title" id="acct-form-title" style="margin-bottom:4px;">Nouveau compte</div>
+        <div class="field"><label for="ac-name">Nom du compte</label>
+          <input type="text" id="ac-name" placeholder="Ex. FTMO 100K, Compte perso…" autocomplete="off" /></div>
+        <div class="field"><span class="group-label">Type de compte</span>
+          <div class="seg" id="ac-type">
+            <button type="button" data-v="perso" class="on">Perso</button>
+            <button type="button" data-v="prop">Prop firm</button>
+          </div></div>
+        <div class="field"><label for="ac-size">Taille du compte ($)</label>
+          <input type="text" id="ac-size" inputmode="decimal" placeholder="Ex. 100000" /></div>
+        <div id="ac-prop" hidden>
+          <div class="field"><label for="ac-firm">Société (prop firm)</label>
+            <input type="text" id="ac-firm" placeholder="Ex. FTMO, FundingPips, The5ers…" autocomplete="off" /></div>
+          <div class="field"><label for="ac-phase">Phase</label>
+            <select id="ac-phase">
+              <option value="challenge1">Challenge – Phase 1</option>
+              <option value="challenge2">Challenge – Phase 2</option>
+              <option value="funded">Compte financé</option>
+            </select></div>
+          <div class="grid3">
+            <div class="field"><label for="ac-target">Objectif gain %</label><input type="text" id="ac-target" inputmode="decimal" placeholder="10" /></div>
+            <div class="field"><label for="ac-maxday">Perte max/jour %</label><input type="text" id="ac-maxday" inputmode="decimal" placeholder="5" /></div>
+            <div class="field"><label for="ac-maxdd">Drawdown max %</label><input type="text" id="ac-maxdd" inputmode="decimal" placeholder="10" /></div>
+          </div>
+        </div>
+        <p class="form-error" id="ac-error"></p>
+        <div class="sheet-actions" style="margin-top:14px;">
+          <button type="button" id="ac-cancel" class="btn btn-ghost" style="flex:1;justify-content:center;">Annuler</button>
+          <button type="button" id="ac-save" class="btn btn-gold" style="flex:1;justify-content:center;">Enregistrer</button>
+        </div>
+        <button type="button" id="ac-delete" class="btn btn-danger btn-block" hidden style="margin-top:10px;">Supprimer ce compte</button>
+      </div>
+
+      <div class="sheet-actions" style="margin-top:14px;">
+        <button type="button" id="acct-close" class="btn btn-ghost" style="flex:1;justify-content:center;">Fermer</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Rapport imprimable (export PDF de l'historique) -->
@@ -777,6 +865,8 @@ const checked={disc:new Set(), conf:new Set(), plan:new Set()};
 const manageMode={disc:false, conf:false, plan:false};
 let editingLists=false, planText='', announcements=[], morningShown=false;
 let capMoves=[], capEditing=false, capMode='deposit', capHistOpen=false;
+const DEFAULT_ACCT='default';
+let allTrades=[], allCapMoves=[], accounts=[{id:DEFAULT_ACCT,name:'Compte principal',type:'perso',size:0,createdAt:0}], activeAccount=DEFAULT_ACCT, acctEditId=null, acctFormType='perso';
 const getList=(k)=> k==='disc'?lists.plan:lists[k];
 
 // dates & R
@@ -911,7 +1001,8 @@ function closeManage(kind){ syncLabels(kind); manageMode[kind]=false; editingLis
 function saveConfig(){ if(!cfgDoc) return; cfgDoc.set({
   confirmations:lists.conf,
   plan:planText, planChecklist:lists.plan, planDone:[...checked.plan],
-  announcements:announcements, capMoves:capMoves, capital:capitalBase()
+  announcements:announcements, capMoves:allCapMoves, capital:capitalBase(),
+  accounts:accounts, activeAccount:activeAccount
 }).catch(()=>{}); }
 
 // ===== FORMULAIRE =====
@@ -958,8 +1049,8 @@ async function save(){
       disciplines: getList('disc').map(l=>({label:l,done:checked.disc.has(l)})),
       closedOn, analysisImg:ai||null, exitImg:ei||null, updatedAt:Date.now(),
     };
-    if(editId){ const cur=trades.find(x=>x.id===editId); data.createdAt=cur?cur.createdAt:Date.now(); await tradesCol.doc(editId).set(data); }
-    else { data.createdAt=Date.now(); await tradesCol.add(data); }
+    if(editId){ const cur=trades.find(x=>x.id===editId); data.createdAt=cur?cur.createdAt:Date.now(); data.accountId=(cur&&cur.accountId)?cur.accountId:activeAccount; await tradesCol.doc(editId).set(data); }
+    else { data.createdAt=Date.now(); data.accountId=activeAccount; await tradesCol.add(data); }
     resetForm(); showView('carnet');
   }catch(e){ err.textContent=(e&&e.message)?e.message:"Échec de l'enregistrement. Réessaie."; btn.disabled=false; btn.textContent='Enregistrer'; return; }
   btn.disabled=false; btn.textContent='Enregistrer';
@@ -1046,14 +1137,24 @@ function tradePnlUsd(t){ const r=parseFloat(t&&t.riskUsd); if(!isFinite(r)||r<=0
   if(t.closedOn==='tp') return r*(parseRR(t.rr)||1); if(t.closedOn==='sl') return -r; return 0; }
 function capDeposited(){ return capMoves.reduce((s,m)=>s+(m.type==='deposit'?m.amount:0),0); }
 function capWithdrawn(){ return capMoves.reduce((s,m)=>s+(m.type==='withdraw'?m.amount:0),0); }
-function capitalBase(){ return capDeposited()-capWithdrawn(); }
+function capitalBase(){ return (curAccount().size||0)+capDeposited()-capWithdrawn(); }
 function tradesPnl(){ let p=0; for(const t of trades) p+=tradePnlUsd(t); return p; }
+// ----- comptes -----
+function accOf(x){ return (x&&x.accountId)?x.accountId:DEFAULT_ACCT; }
+function curAccount(){ return accounts.find(a=>a.id===activeAccount) || accounts[0] || {id:DEFAULT_ACCT,name:'Compte principal',type:'perso',size:0}; }
+function applyAccountFilter(){ trades=allTrades.filter(t=>accOf(t)===activeAccount); capMoves=allCapMoves.filter(m=>accOf(m)===activeAccount); }
+function acctTypeLabel(t){ return t==='prop'?'Prop firm':'Perso'; }
+function phaseLabel(p){ return p==='funded'?'Compte financé':p==='challenge2'?'Challenge P2':p==='challenge1'?'Challenge P1':''; }
+function acctTradeCount(id){ let n=0; for(const t of allTrades) if(accOf(t)===id) n++; return n; }
+function acctSub(a){ const parts=[acctTypeLabel(a.type)]; if(a.size>0) parts.push(fmtMoney(a.size)); if(a.type==='prop'){ if(a.firm) parts.push(a.firm); const ph=phaseLabel(a.phase); if(ph) parts.push(ph); } return parts.join(' · '); }
 function renderCapital(){
   const card=$('cap-card'), ed=$('cap-editor');
   if(capEditing){ card.hidden=true; ed.hidden=false; return; }
   ed.hidden=true; card.hidden=false;
+  renderAcctHead(); renderAcctRules();
   const wdBtn=$('cap-withdraw'), histTg=$('cap-hist-toggle'), meta=$('cap-meta');
-  if(!capMoves.length){
+  const hasCap=(curAccount().size>0)||capMoves.length>0;
+  if(!hasCap){
     $('cap-balance').textContent='—';
     meta.innerHTML=''; meta.style.display='none';
     wdBtn.style.display='none';          // rien à retirer tant qu'il n'y a pas de dépôt
@@ -1076,12 +1177,13 @@ function renderCapHist(pnl){
   const tg=$('cap-hist-toggle'), box=$('cap-hist');
   tg.textContent=capHistOpen?"Masquer l'historique":"Voir l'historique";
   box.hidden=!capHistOpen; if(!capHistOpen){ box.innerHTML=''; return; }
-  const dep=capDeposited(), wd=capWithdrawn(), bal=dep-wd+pnl;
+  const sz=curAccount().size||0, dep=capDeposited(), wd=capWithdrawn(), bal=sz+dep-wd+pnl;
   box.innerHTML='';
   const sum=document.createElement('div'); sum.className='cap-sum';
   const cell=(lbl,val,cls)=>{ const d=document.createElement('div'); const s=document.createElement('span'); s.textContent=lbl; const bb=document.createElement('b'); if(cls) bb.className=cls; bb.textContent=val; d.appendChild(s); d.appendChild(bb); return d; };
-  sum.appendChild(cell('Déposé', fmtMoney(dep)));
-  sum.appendChild(cell('Retiré', wd>0?'−'+fmtMoney(wd):fmtMoney(0)));
+  if(sz>0) sum.appendChild(cell('Taille du compte', fmtMoney(sz)));
+  if(dep>0) sum.appendChild(cell('Déposé', fmtMoney(dep)));
+  if(wd>0) sum.appendChild(cell('Retiré', '−'+fmtMoney(wd)));
   sum.appendChild(cell('Gains trades',(pnl>0?'+':pnl<0?'−':'')+fmtMoney(Math.abs(pnl)), pnl>0?'pos':pnl<0?'neg':''));
   sum.appendChild(cell('Solde', fmtMoney(bal)));
   box.appendChild(sum);
@@ -1095,11 +1197,76 @@ function renderCapHist(pnl){
     main.appendChild(l); main.appendChild(dt);
     const amt=document.createElement('span'); amt.className='mv-amt '+(m.type==='deposit'?'pos':'neg'); amt.textContent=(m.type==='deposit'?'+':'−')+fmtMoney(m.amount);
     const del=document.createElement('button'); del.className='mv-del'; del.type='button'; del.textContent='✕'; del.title='Supprimer ce mouvement';
-    del.addEventListener('click',()=>{ const idx=capMoves.indexOf(m); if(idx>=0){ capMoves.splice(idx,1); saveConfig(); renderDashboard(); } });
+    del.addEventListener('click',()=>{ const idx=allCapMoves.indexOf(m); if(idx>=0){ allCapMoves.splice(idx,1); applyAccountFilter(); saveConfig(); renderDashboard(); } });
     row.appendChild(ic); row.appendChild(main); row.appendChild(amt); row.appendChild(del); list.appendChild(row);
   }
   box.appendChild(list);
 }
+// ===== COMPTES (UI) =====
+function renderAcctBtn(){ const a=curAccount(); const nm=$('acct-name'); if(nm) nm.textContent=a?a.name:'Compte'; const tp=$('acct-type'); if(tp){ tp.textContent=acctTypeLabel(a&&a.type); tp.classList.toggle('prop',(a&&a.type)==='prop'); } }
+function renderAcctHead(){ const a=curAccount(), ah=$('cap-acct'); if(!ah) return; ah.innerHTML='';
+  const nm=document.createElement('span'); nm.className='ca-name'; nm.textContent=a?a.name:'Compte';
+  const bd=document.createElement('span'); bd.className='ca-badge'+((a&&a.type)==='prop'?' prop':''); bd.textContent=acctTypeLabel(a&&a.type);
+  ah.appendChild(nm); ah.appendChild(bd); }
+function ruleBar(label,curPct,targetPct){ const w=document.createElement('div'); w.className='acct-rule';
+  const h=document.createElement('div'); h.className='acct-rule-head'; const l=document.createElement('span'); l.textContent=label;
+  const val=document.createElement('b'); val.textContent=(curPct>0?'+':'')+curPct.toFixed(1)+'% / +'+targetPct+'%'; h.appendChild(l); h.appendChild(val); w.appendChild(h);
+  const bar=document.createElement('div'); bar.className='acct-bar'; const i=document.createElement('i');
+  let frac=targetPct>0?(curPct/targetPct):0; if(frac<0){ i.classList.add('neg'); frac=Math.min(1,Math.abs(frac)); } else { frac=Math.max(0,Math.min(1,frac)); }
+  i.style.width=(frac*100).toFixed(0)+'%'; bar.appendChild(i); w.appendChild(bar); return w; }
+function renderAcctRules(){ const box=$('cap-rules'); if(!box) return; const a=curAccount();
+  if(!a || a.type!=='prop' || !(a.size>0)){ box.hidden=true; box.innerHTML=''; return; }
+  const pnl=tradesPnl(), pct=a.size>0?(pnl/a.size*100):0;
+  box.hidden=false; box.innerHTML='';
+  if(a.targetPct>0) box.appendChild(ruleBar('Progression vers l\u2019objectif', pct, a.targetPct));
+  const chips=document.createElement('div'); chips.className='acct-chips';
+  const addChip=(t)=>{ const c=document.createElement('span'); c.className='acct-chip'; c.textContent=t; chips.appendChild(c); };
+  const ph=phaseLabel(a.phase); if(ph) addChip(ph);
+  if(a.firm) addChip(a.firm);
+  if(a.targetPct>0) addChip('Objectif +'+a.targetPct+'%');
+  if(a.maxDayPct>0) addChip('Perte max/j '+a.maxDayPct+'%');
+  if(a.maxDdPct>0) addChip('Drawdown max '+a.maxDdPct+'%');
+  if(chips.children.length) box.appendChild(chips); }
+function renderAcctList(){ const box=$('acct-list'); if(!box) return; box.innerHTML='';
+  for(const a of accounts){ const it=document.createElement('div'); it.className='acct-item'+(a.id===activeAccount?' on':''); it.setAttribute('role','button'); it.tabIndex=0;
+    const main=document.createElement('div'); main.className='ai-main';
+    const nm=document.createElement('div'); nm.className='ai-name'; nm.textContent=a.name; main.appendChild(nm);
+    const sub=document.createElement('div'); sub.className='ai-sub'; const n=acctTradeCount(a.id); sub.textContent=acctSub(a)+' · '+n+(n>1?' trades':' trade'); main.appendChild(sub);
+    it.appendChild(main);
+    if(a.id===activeAccount){ const ck=document.createElement('span'); ck.className='ai-check'; ck.textContent='✓'; it.appendChild(ck); }
+    const ed=document.createElement('button'); ed.type='button'; ed.className='ai-edit'; ed.textContent='Modifier'; ed.addEventListener('click',(e)=>{ e.stopPropagation(); openAcctForm(a.id); }); it.appendChild(ed);
+    const choose=()=>setActiveAccount(a.id); it.addEventListener('click',choose);
+    it.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); choose(); } });
+    box.appendChild(it); } }
+function openAcctSheet(){ $('acct-form').hidden=true; renderAcctList(); const bg=$('acct-sheet'); bg.classList.add('show'); bg.setAttribute('aria-hidden','false'); }
+function closeAcctSheet(){ const bg=$('acct-sheet'); bg.classList.remove('show'); bg.setAttribute('aria-hidden','true'); }
+function setActiveAccount(id){ if(!accounts.some(a=>a.id===id)) return; activeAccount=id; applyAccountFilter(); saveConfig(); renderAcctBtn(); refresh(); renderDashboard(); closeAcctSheet(); }
+function setAcctFormType(t){ acctFormType=(t==='prop')?'prop':'perso'; setSeg('ac-type',acctFormType); $('ac-prop').hidden=(acctFormType!=='prop'); }
+function openAcctForm(id){ acctEditId=id||null; $('ac-error').textContent='';
+  const a=id?accounts.find(x=>x.id===id):null;
+  $('acct-form-title').textContent=a?'Modifier le compte':'Nouveau compte';
+  $('ac-name').value=a?a.name:''; $('ac-size').value=(a&&a.size)?a.size:'';
+  setAcctFormType(a?a.type:'perso');
+  $('ac-firm').value=(a&&a.firm)||''; $('ac-phase').value=(a&&a.phase)||'challenge1';
+  $('ac-target').value=(a&&a.targetPct!=null)?a.targetPct:''; $('ac-maxday').value=(a&&a.maxDayPct!=null)?a.maxDayPct:''; $('ac-maxdd').value=(a&&a.maxDdPct!=null)?a.maxDdPct:'';
+  $('ac-delete').hidden=!(a&&accounts.length>1);
+  $('acct-form').hidden=false; $('ac-name').focus(); }
+function acctNum(id){ const v=parseFloat(($(id).value||'').replace(',','.')); return isFinite(v)?v:null; }
+function saveAcct(){ const name=$('ac-name').value.trim(), err=$('ac-error');
+  if(!name){ err.textContent='Donne un nom à ce compte.'; $('ac-name').focus(); return; }
+  const size=(function(){ const v=parseFloat(($('ac-size').value||'').replace(',','.')); return (isFinite(v)&&v>0)?Math.round(v*100)/100:0; })();
+  const prop=acctFormType==='prop';
+  const fields={ name, type:acctFormType, size,
+    firm:prop?$('ac-firm').value.trim():'', phase:prop?$('ac-phase').value:'',
+    targetPct:prop?acctNum('ac-target'):null, maxDayPct:prop?acctNum('ac-maxday'):null, maxDdPct:prop?acctNum('ac-maxdd'):null };
+  if(acctEditId){ const a=accounts.find(x=>x.id===acctEditId); if(a) Object.assign(a,fields); }
+  else { const obj=Object.assign({id:'a'+Date.now().toString(36), createdAt:Date.now()}, fields); accounts.push(obj); activeAccount=obj.id; }
+  applyAccountFilter(); saveConfig(); renderAcctBtn(); renderAcctList(); $('acct-form').hidden=true; refresh(); renderDashboard(); }
+function delAcct(){ if(!acctEditId) return; const err=$('ac-error');
+  if(accounts.length<=1){ err.textContent='Tu dois garder au moins un compte.'; return; }
+  const n=acctTradeCount(acctEditId); if(n>0){ err.textContent='Ce compte contient '+n+(n>1?' trades':' trade')+'. Vide-le avant de le supprimer.'; return; }
+  accounts=accounts.filter(x=>x.id!==acctEditId); if(activeAccount===acctEditId) activeAccount=accounts[0].id; acctEditId=null;
+  applyAccountFilter(); saveConfig(); renderAcctBtn(); renderAcctList(); $('acct-form').hidden=true; refresh(); renderDashboard(); }
 function renderDashboard(){
   renderCapital();
   const range=periodRange(), pnav=$('pnav');
@@ -1418,14 +1585,14 @@ function buildPrintReport(list, heading){
     td:'border-bottom:1px solid #e2e2e2;padding:6px;vertical-align:top;' };
   let h='<div style="'+S.wrap+'">';
   h+='<h1 style="'+S.h1+'">Carnet de trades — '+(heading?escH(heading):'Historique')+'</h1>';
-  h+='<p style="'+S.sub+'">Édité le '+fmtDate(Date.now())+' · '+data.length+' trade'+(data.length>1?'s':'')+'</p>';
+  h+='<p style="'+S.sub+'">'+escH(curAccount().name)+' · '+acctTypeLabel(curAccount().type)+' · édité le '+fmtDate(Date.now())+' · '+data.length+' trade'+(data.length>1?'s':'')+'</p>';
   h+='<div style="margin:16px 0 4px;">';
   h+='<span style="'+S.stat+'">Clôturés <span style="'+S.sb+'">'+closed.length+'</span></span>';
   h+='<span style="'+S.stat+'">Réussite <span style="'+S.sb+'">'+wr+'%</span></span>';
   h+='<span style="'+S.stat+'">TP / SL <span style="'+S.sb+'">'+tp+' / '+sl+'</span></span>';
   h+='<span style="'+S.stat+'">Total R <span style="'+S.sb+'">'+(totR>0?'+':'')+ (Math.round(totR*10)/10) +'R</span></span>';
   if(hasRisk) h+='<span style="'+S.stat+'">Résultat <span style="'+S.sb+'">'+(totUsd>0?'+':totUsd<0?'−':'')+fmtMoney(Math.abs(totUsd))+'</span></span>';
-  if(!heading && capMoves.length) h+='<span style="'+S.stat+'">Solde <span style="'+S.sb+'">'+fmtMoney(capitalBase()+tradesPnl())+'</span></span>';
+  if(!heading && (curAccount().size>0||capMoves.length)) h+='<span style="'+S.stat+'">Solde <span style="'+S.sb+'">'+fmtMoney(capitalBase()+tradesPnl())+'</span></span>';
   h+='</div>';
   for(const wk of weeks){
     const items=byWeek.get(wk).slice().sort((a,b)=>a.createdAt-b.createdAt);
@@ -1529,8 +1696,19 @@ $('cap-save').addEventListener('click',()=>{ const v=parseFloat($('cap-input').v
   if(!(isFinite(v)&&v>0)){ $('cap-input').focus(); return; }
   if(capMode==='withdraw'){ const avail=capitalBase()+tradesPnl();
     if(v>avail+1e-9){ toast('Retrait supérieur au solde ('+fmtMoney(avail)+')'); $('cap-input').focus(); return; } }
-  capMoves.push({type:capMode, amount:Math.round(v*100)/100, at:Date.now()}); capEditing=false; saveConfig(); renderDashboard(); });
+  allCapMoves.push({type:capMode, amount:Math.round(v*100)/100, at:Date.now(), accountId:activeAccount}); applyAccountFilter(); capEditing=false; saveConfig(); renderDashboard(); });
 $('cap-input').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('cap-save').click(); } });
+// comptes
+$('acct-btn').addEventListener('click',openAcctSheet);
+$('acct-close').addEventListener('click',closeAcctSheet);
+$('acct-sheet').addEventListener('click',e=>{ if(e.target===$('acct-sheet')) closeAcctSheet(); });
+$('acct-add').addEventListener('click',()=>openAcctForm(null));
+$('ac-cancel').addEventListener('click',()=>{ $('acct-form').hidden=true; });
+$('ac-save').addEventListener('click',saveAcct);
+$('ac-delete').addEventListener('click',delAcct);
+$('ac-name').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('ac-save').click(); } });
+document.querySelectorAll('#ac-type button').forEach(b=>b.addEventListener('click',()=>setAcctFormType(b.dataset.v)));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('acct-sheet').classList.contains('show')) closeAcctSheet(); });
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{ const v=b.dataset.v; showView(v);
   if(v==='carnet') renderWeeks(); else if(v==='dashboard') renderDashboard(); else if(v==='checklist') renderChecklist(); else if(v==='annonces'){ renderAnnonces(); loadCalendar(); } }));
 $('cal-refresh').addEventListener('click',()=>loadCalendar(true));
@@ -1596,8 +1774,14 @@ async function init(){
     announcements=Array.isArray(data&&data.announcements)?data.announcements:[];
     { let cm=Array.isArray(data&&data.capMoves)?data.capMoves:null;
       if(!cm){ const c=(data&&typeof data.capital==='number'&&data.capital>0)?data.capital:0; cm=c>0?[{type:'deposit',amount:c,at:(data&&data.capAt)||Date.now()}]:[]; }
-      capMoves=cm.filter(m=>m&&(m.type==='deposit'||m.type==='withdraw')&&isFinite(m.amount)&&m.amount>0); }
-    if(!views.dashboard.hidden) renderDashboard();
+      allCapMoves=cm.filter(m=>m&&(m.type==='deposit'||m.type==='withdraw')&&isFinite(m.amount)&&m.amount>0); }
+    { let acc=Array.isArray(data&&data.accounts)?data.accounts.filter(a=>a&&a.id&&a.name):[];
+      if(!acc.length) acc=[{id:DEFAULT_ACCT,name:'Compte principal',type:'perso',size:0,createdAt:0}];
+      accounts=acc;
+      const want=(data&&data.activeAccount)||activeAccount;
+      activeAccount=accounts.some(a=>a.id===want)?want:accounts[0].id; }
+    applyAccountFilter(); renderAcctBtn();
+    if(!views.dashboard.hidden) renderDashboard(); else renderWeeks();
     if(!editingLists){
       lists.conf=Array.isArray(data&&data.confirmations)?data.confirmations:[];
       lists.plan=(Array.isArray(data&&data.planChecklist)&&data.planChecklist.length)?data.planChecklist
@@ -1615,14 +1799,14 @@ async function init(){
   const timer=setTimeout(()=>{ if(!done) $('loading').textContent='Ton carnet met du temps à répondre…'; },10000);
   tradesCol.orderBy('createdAt','desc').onSnapshot(snap=>{
     done=true; clearTimeout(timer); $('loading').style.display='none';
-    trades=snap.docs.filter(doc=>doc.id!=='_cfg').map(doc=>({id:doc.id,...doc.data()})).filter(t=>t.createdAt);
-    refresh();
+    allTrades=snap.docs.filter(doc=>doc.id!=='_cfg').map(doc=>({id:doc.id,...doc.data()})).filter(t=>t.createdAt);
+    applyAccountFilter(); refresh();
   },e=>{ clearTimeout(timer); $('loading').style.display='none'; $('sub').textContent='Hors ligne'; });
 
   setInterval(checkAnnouncements, 30000);
   setTimeout(checkAnnouncements, 2000);
 }
-showView('checklist'); renderChecklist();
+showView('checklist'); renderChecklist(); renderAcctBtn();
 init();
 </script>
 
